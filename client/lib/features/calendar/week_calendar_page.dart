@@ -444,7 +444,11 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
           ),
         );
     } else {
-      showSnack(result == 'deleted' ? 'Đã xóa.' : 'Đã dời giờ.');
+      showSnack(switch (result) {
+        'deleted' => 'Đã xóa.',
+        'edited' => 'Đã lưu môn học cho cả học kỳ.',
+        _ => 'Đã dời giờ.',
+      });
     }
   }
 
@@ -965,9 +969,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
           ),
           Text(
             // Narrow column (overlapping events): start time only
-            b.cols > 1
-                ? hhmm(b.start)
-                : '${hhmm(b.start)} - ${hhmm(b.end)}',
+            b.cols > 1 ? hhmm(b.start) : '${hhmm(b.start)} - ${hhmm(b.end)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.label.copyWith(color: b.textColor),

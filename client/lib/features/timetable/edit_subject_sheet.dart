@@ -28,6 +28,7 @@ Future<Object?> showEditSubjectSheet(
   BuildContext context,
   SubjectDraft subject, {
   bool isNew = false,
+  bool wholeTerm = false,
 }) {
   return showModalBottomSheet<Object>(
     context: context,
@@ -37,7 +38,8 @@ Future<Object?> showEditSubjectSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       side: AppBorders.side,
     ),
-    builder: (_) => EditSubjectSheet(subject: subject, isNew: isNew),
+    builder: (_) =>
+        EditSubjectSheet(subject: subject, isNew: isNew, wholeTerm: wholeTerm),
   );
 }
 
@@ -46,12 +48,16 @@ class EditSubjectSheet extends StatefulWidget {
     super.key,
     required this.subject,
     this.isNew = false,
+    this.wholeTerm = false,
   });
 
   static const delete = 'delete';
 
   final SubjectDraft subject;
   final bool isNew;
+
+  // Editing a saved subject: changes apply to every week of the term
+  final bool wholeTerm;
 
   @override
   State<EditSubjectSheet> createState() => _EditSubjectSheetState();
@@ -225,6 +231,13 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
                 ),
               ],
             ),
+            if (widget.wholeTerm) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Thay đổi sẽ áp dụng cho cả học kỳ.',
+                style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+              ),
+            ],
             label('Tên môn'),
             TextField(controller: nameCtrl),
             Row(
