@@ -1,14 +1,17 @@
+import 'package:client/core/di/repository_scope.dart';
 import 'package:client/data/data.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
+import '../timetable/edit_subject_sheet.dart';
 
 // R58: event detail bottom sheet over the week calendar
 // (Figma "Chi tiết sự kiện" 12:2080).
 // "Sửa" moves the event to a new day/start time (same length), "Xóa" deletes it.
-// Class sessions and repeating events are view only (the API edits the whole
-// series). show() returns 'moved' or 'deleted' when something changed.
+// Class sessions open "Sửa môn học" and change the subject for the whole term.
+// Other repeating events are view only (the API edits the whole series).
+// show() returns 'moved', 'edited' or 'deleted' when something changed.
 
 class EventDetailSheet extends StatefulWidget {
   const EventDetailSheet({
@@ -49,8 +52,11 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
 
   CalendarEvent get event => widget.event;
 
+  bool get isClass =>
+      event.kind == EventKind.classSession && event.subjectId != null;
+
   bool get canEdit =>
-      event.kind != EventKind.classSession && event.rrule == null;
+      isClass || (event.kind != EventKind.classSession && event.rrule == null);
 
   static String two(int n) => n.toString().padLeft(2, '0');
 
@@ -119,11 +125,75 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
     }
   }
 
+  // Class session: edit its subject (whole term) in the "Sửa môn học" sheet.
+  Future<void> editSubject() async {
+    final repo = RepositoryScope.of(context).timetable;
+    setState(() => busy = true);
+    Subject? subject;
+    try {
+      final list = await repo.listSubjects();
+      subject = list.where((s) => s.id == event.subjectId).firstOrNull;
+    } catch (e) {
+      // handled below
+    }
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (subject == null) {
+      showSnack('Không tải được môn học, thử lại nhé.');
+      return;
+    }
+    final result = await showEditSubjectSheet(
+      context,
+      SubjectDraft(
+        name: subject.name,
+        code: subject.code,
+        room: subject.room,
+        lecturer: subject.lecturer,
+        dayOfWeek: subject.dayOfWeek,
+        startTime: subject.startTime,
+        endTime: subject.endTime,
+        startDate: subject.startDate,
+        endDate: subject.endDate,
+        color: subject.color,
+      ),
+      wholeTerm: true,
+    );
+    if (!mounted || result == null) return;
+    if (result == EditSubjectSheet.delete) {
+      delete();
+      return;
+    }
+    if (result is! SubjectDraft) return;
+    setState(() => busy = true);
+    try {
+      await repo.updateSubject(
+        subject.id,
+        SubjectUpdate(
+          name: result.name,
+          room: Nullable(result.room),
+          dayOfWeek: result.dayOfWeek,
+          startTime: result.startTime,
+          endTime: result.endTime,
+          startDate: result.startDate,
+          endDate: result.endDate,
+        ),
+      );
+      if (!mounted) return;
+      Navigator.pop(context, 'edited');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => busy = false);
+      showSnack('Không lưu được, thử lại nhé.');
+    }
+  }
+
   Future<void> delete() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Xóa sự kiện này?'),
+        title: Text(
+          isClass ? 'Xóa môn này khỏi cả học kỳ?' : 'Xóa sự kiện này?',
+        ),
         content: Text(event.title),
         actions: [
           TextButton(
@@ -140,7 +210,12 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
     if (ok != true || !mounted) return;
     setState(() => busy = true);
     try {
-      await widget.repo.deleteEvent(event.id);
+      if (isClass) {
+        await RepositoryScope.of(context).timetable
+            .deleteSubject(event.subjectId!);
+      } else {
+        await widget.repo.deleteEvent(event.id);
+      }
       if (!mounted) return;
       Navigator.pop(context, 'deleted');
     } catch (e) {
@@ -238,7 +313,7 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                         icon: Icons.edit_outlined,
                         leadingIcon: true,
                         color: AppColors.white,
-                        onPressed: busy ? null : move,
+                        onPressed: busy ? null : (isClass ? editSubject : move),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
