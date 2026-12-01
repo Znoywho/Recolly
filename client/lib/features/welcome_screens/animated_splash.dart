@@ -11,7 +11,7 @@ import '../../core/theme/app_theme.dart';
 class AnimatedSplash extends StatefulWidget {
   const AnimatedSplash({
     super.key,
-    this.duration = const Duration(milliseconds: 2600),
+    this.duration = const Duration(milliseconds: 4800),
     this.next,
   });
 
@@ -29,15 +29,15 @@ class _AnimatedSplashState extends State<AnimatedSplash>
     with SingleTickerProviderStateMixin {
   late final AnimationController textController = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 600),
+    duration: const Duration(milliseconds: 800),
   );
   Timer? timer;
 
   @override
   void initState() {
     super.initState();
-    // Let the logo settle in before the name appears.
-    Future.delayed(const Duration(milliseconds: 300), () {
+    // The logo intro (book, moon, sparkles) takes ~1.5s; show the name after.
+    Future.delayed(const Duration(milliseconds: 1300), () {
       if (mounted) textController.forward();
     });
     timer = Timer(widget.duration, goNext);
@@ -73,9 +73,10 @@ class _AnimatedSplashState extends State<AnimatedSplash>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // 340x290 canvas, loops while the splash is visible.
+            // 340x290 canvas: 1.5s intro, then slow idle motion (4.5s).
             Lottie.asset(
               'assets/lottie/splash_logo.json',
+              repeat: false,
               width: 260,
               height: 222,
               fit: BoxFit.contain,

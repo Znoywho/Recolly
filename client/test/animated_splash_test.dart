@@ -11,7 +11,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: AnimatedSplash(
-          duration: const Duration(seconds: 1),
+          duration: const Duration(seconds: 2),
           next: (_) => const Scaffold(body: Text('next screen')),
         ),
       ),
@@ -28,7 +28,7 @@ void main() {
     expect(find.byType(Image), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('next screen'), findsOneWidget);
     expect(find.byType(AnimatedSplash), findsNothing);
