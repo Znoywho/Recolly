@@ -7,6 +7,7 @@ import 'biorhythm_page.dart';
 import 'today_data.dart';
 import 'today_format.dart';
 import 'widgets/alertness_score_card.dart';
+import 'widgets/confetti_burst.dart';
 import 'widgets/load_error_card.dart';
 import 'widgets/motivation_dialog.dart';
 import 'widgets/quote_card.dart';
@@ -133,6 +134,8 @@ class _TodayContent extends StatelessWidget {
           onTap: () {
             AppSounds.playHooray();
             MotivationDialog.show(context);
+            // After the dialog, so the confetti falls on top of it.
+            ConfettiBurst.show(context);
           },
         ),
       ],

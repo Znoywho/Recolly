@@ -4,6 +4,7 @@ import 'package:client/data/data.dart';
 import 'package:client/features/today/biorhythm_page.dart';
 import 'package:client/features/today/today_page.dart';
 import 'package:client/features/today/widgets/barchat.dart';
+import 'package:client/features/today/widgets/confetti_burst.dart';
 import 'package:client/features/today/widgets/motivation_dialog.dart';
 import 'package:client/features/today/widgets/quote_card.dart';
 import 'package:client/features/today/widgets/alertness_score_card.dart';
@@ -83,10 +84,15 @@ void main() {
 
     expect(find.byType(MotivationDialog), findsOneWidget);
     expect(find.text(MotivationDialog.headline), findsOneWidget);
+    expect(find.byType(ConfettiBurst), findsOneWidget);
 
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
 
     expect(find.byType(MotivationDialog), findsNothing);
+
+    // The confetti overlay cleans itself up.
+    await tester.pump(ConfettiBurst.lifetime);
+    expect(find.byType(ConfettiBurst), findsNothing);
   });
 }

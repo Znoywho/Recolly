@@ -19,6 +19,7 @@ dependencies:
   record: ^6.0.0
   lottie: ^3.8.2
   audioplayers: ^6.8.1
+  confetti: ^0.8.0
 
 dev_dependencies:
   flutter_test:
