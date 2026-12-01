@@ -1,3 +1,4 @@
+import 'package:client/features/sounds/app_sounds.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/di/repository_scope.dart';
@@ -6,6 +7,7 @@ import 'biorhythm_page.dart';
 import 'today_data.dart';
 import 'today_format.dart';
 import 'widgets/alertness_score_card.dart';
+import 'widgets/confetti_burst.dart';
 import 'widgets/load_error_card.dart';
 import 'widgets/motivation_dialog.dart';
 import 'widgets/quote_card.dart';
@@ -129,7 +131,12 @@ class _TodayContent extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         QuoteCard(
           text: data.quote?.text ?? QuoteCard.fallbackText,
-          onTap: () => MotivationDialog.show(context),
+          onTap: () {
+            AppSounds.playHooray();
+            MotivationDialog.show(context);
+            // After the dialog, so the confetti falls on top of it.
+            ConfettiBurst.show(context);
+          },
         ),
       ],
     );
