@@ -22,6 +22,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -41,3 +42,26 @@ flutter:
           weight: 600
         - asset: assets/fonts/BeVietnamPro-ExtraBold.ttf
           weight: 800
+
+# App launcher icon. Regenerate with: dart run flutter_launcher_icons
+# appicon_square.png is assets/appicon.png cropped to its square content.
+flutter_launcher_icons:
+  image_path: "assets/appicon_square.png"
+  android: true
+  adaptive_icon_background: "#BAE8E5"
+  adaptive_icon_foreground: "assets/appicon_square.png"
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#BAE8E5"
+  web:
+    generate: true
+    image_path: "assets/appicon_square.png"
+    background_color: "#BAE8E5"
+    theme_color: "#435C65"
+  windows:
+    generate: true
+    image_path: "assets/appicon_square.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/appicon_square.png"
