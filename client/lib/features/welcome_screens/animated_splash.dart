@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:client/features/auth/auth_gate.dart';
+import 'package:client/features/sounds/app_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
@@ -36,6 +37,8 @@ class _AnimatedSplashState extends State<AnimatedSplash>
   @override
   void initState() {
     super.initState();
+    // Intro sound plays alongside the animation.
+    AppSounds.playStart();
     // The logo intro (book, moon, sparkles) takes ~1.5s; show the name after.
     Future.delayed(const Duration(milliseconds: 1300), () {
       if (mounted) textController.forward();
@@ -45,6 +48,8 @@ class _AnimatedSplashState extends State<AnimatedSplash>
 
   void goNext() {
     if (!mounted) return;
+    // start.wav is longer than the splash: fade it out with the hand-off.
+    AppSounds.fadeOutStart();
     final builder = widget.next ?? (_) => const AuthGate();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(

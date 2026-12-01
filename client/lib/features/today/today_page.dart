@@ -1,3 +1,4 @@
+import 'package:client/features/sounds/app_sounds.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/di/repository_scope.dart';
@@ -129,7 +130,10 @@ class _TodayContent extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         QuoteCard(
           text: data.quote?.text ?? QuoteCard.fallbackText,
-          onTap: () => MotivationDialog.show(context),
+          onTap: () {
+            AppSounds.playHooray();
+            MotivationDialog.show(context);
+          },
         ),
       ],
     );
