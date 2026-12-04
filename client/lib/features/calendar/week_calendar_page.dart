@@ -697,6 +697,12 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
         final laneWidth = width - hourLabelWidth - 14;
         final items = blocks.where((b) => b.todo == null).toList();
         final deadlines = blocks.where((b) => b.todo != null).toList();
+        // Golden windows of this day, hidden when the day is empty
+        final golden = blocks.isEmpty
+            ? <BiorhythmWindow>[]
+            : goldenHours
+                  .where((w) => sameDay(w.start.toLocal(), selectedDay))
+                  .toList();
         return SizedBox(
           height: height + AppSpacing.md,
           child: Stack(
@@ -704,16 +710,14 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
             children: [
               // Golden hours: a band across the whole row, behind the events,
               // so it reads as "this time of day is golden" under anything
-              for (final w in goldenHours)
-                if (blocks.isNotEmpty &&
-                    sameDay(w.start.toLocal(), selectedDay))
-                  Positioned(
-                    top: topOf(w.start.toLocal()),
-                    left: 0,
-                    right: 0,
-                    height: topOf(w.end.toLocal()) - topOf(w.start.toLocal()),
-                    child: goldenBand(w),
-                  ),
+              for (final w in golden)
+                Positioned(
+                  top: topOf(w.start.toLocal()),
+                  left: 0,
+                  right: 0,
+                  height: topOf(w.end.toLocal()) - topOf(w.start.toLocal()),
+                  child: goldenBand(),
+                ),
               // Hour lines + labels (0h–23h; the closing midnight line has no label)
               for (var h = firstHour; h <= lastHour; h++)
                 Positioned(
@@ -774,6 +778,14 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                     onTap: () => showBlock(b),
                     child: eventBlock(b),
                   ),
+                ),
+              // The band's label sits on top, so an event starting with the
+              // band cannot hide it; taps still reach the event below
+              for (final w in golden)
+                Positioned(
+                  top: topOf(w.start.toLocal()) + 3,
+                  right: 4,
+                  child: IgnorePointer(child: goldenLabel(w)),
                 ),
               // Deadlines: a line at the due time + a chip that opens the todo.
               // shortcut: two deadlines at the same minute overlap; fine until it happens.
@@ -956,7 +968,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   }
 
   // Translucent yellow band with ink edges; label in its top-right corner
-  Widget goldenBand(BiorhythmWindow w) {
+  Widget goldenBand() {
     return IgnorePointer(
       child: Container(
         decoration: BoxDecoration(
@@ -968,13 +980,22 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
             ),
           ),
         ),
-        alignment: Alignment.topRight,
-        padding: const EdgeInsets.only(top: 2, right: 6),
-        child: Text(
-          '⚡ Giờ vàng ${shortHour(w.start.toLocal())}–'
-          '${shortHour(w.end.toLocal())}',
-          style: AppTypography.label.copyWith(fontSize: 11),
-        ),
+      ),
+    );
+  }
+
+  Widget goldenLabel(BiorhythmWindow w) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: AppTheme.brutalBox(
+        color: AppColors.yellow,
+        borderRadius: AppRadii.pillAll,
+        hasShadow: false,
+      ),
+      child: Text(
+        '⚡ Giờ vàng ${shortHour(w.start.toLocal())}–'
+        '${shortHour(w.end.toLocal())}',
+        style: AppTypography.label.copyWith(fontSize: 11),
       ),
     );
   }
