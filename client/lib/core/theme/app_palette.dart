@@ -74,21 +74,21 @@ class AppPalette {
 
   static const AppPalette dark = AppPalette(
     brightness: Brightness.dark,
-    cream: Color(0xFF161615),
+    cream: Color(0xFF1B2B2C),
     teal: Color(0xFF6BA3A3),
     green: Color(0xFF8AB858),
     coral: Color(0xFFD9655B),
     yellow: Color(0xFFDFBA3B),
-    white: Color(0xFF22211F),
+    white: Color(0xFF253A3B),
     ink: Color(0xFFF5F2EB),
     inkMuted: Color(0xFFA8A49C),
     slate: Color(0xFF6E92A0),
     deepSlate: Color(0xFF2B3B41),
-    disabled: Color(0xFF363532),
-    skeleton: Color(0xFF2C2B28),
+    disabled: Color(0xFF34494A),
+    skeleton: Color(0xFF2B4041),
     danger: Color(0xFFFF4D4D),
     lightSlate: Color(0xFF474D5C),
     chartBar: Color(0xFFD6735A),
-    scrim: Color(0xFF000000),
+    scrim: Color(0xFF0B1414),
   );
 }

@@ -42,10 +42,10 @@ void main() {
 
   test('AppTheme.forPalette switches AppColors and the Material theme', () {
     final dark = AppTheme.dark();
-    expect(AppColors.cream, const Color(0xFF161615));
+    expect(AppColors.cream, const Color(0xFF1B2B2C));
     expect(AppColors.ink, const Color(0xFFF5F2EB));
     expect(dark.brightness, Brightness.dark);
-    expect(dark.scaffoldBackgroundColor, const Color(0xFF161615));
+    expect(dark.scaffoldBackgroundColor, const Color(0xFF1B2B2C));
 
     final light = AppTheme.light();
     expect(AppColors.cream, const Color(0xFFEFEBE0));
