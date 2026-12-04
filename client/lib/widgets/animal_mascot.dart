@@ -52,6 +52,10 @@ class _MascotPainter extends CustomPainter {
 
   final MascotAnimal animal;
 
+  // Outline, eyes and white patches are fixed: an illustration looks the
+  // same in light and dark mode (_outline / white swap in dark mode)
+  static const _outline = Color(0xFF111111);
+  static const _paper = Color(0xFFFFFFFF);
   static const _lionMane = Color(0xFFE8A33D);
   static const _bearFur = Color(0xFFB98552);
   static const _muzzle = Color(0xFFF6E7C8);
@@ -77,7 +81,7 @@ class _MascotPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = AppColors.ink
+        ..color = _outline
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
         ..strokeJoin = StrokeJoin.round,
@@ -89,7 +93,7 @@ class _MascotPainter extends CustomPainter {
 
   // Two dot eyes, a nose and a small smile shared by the land animals.
   void _paintFace(Canvas canvas, {double eyeY = 48, double noseY = 62}) {
-    final ink = Paint()..color = AppColors.ink;
+    final ink = Paint()..color = _outline;
     canvas.drawCircle(Offset(39, eyeY), 4, ink);
     canvas.drawCircle(Offset(61, eyeY), 4, ink);
     canvas.drawPath(
@@ -105,7 +109,7 @@ class _MascotPainter extends CustomPainter {
         ..moveTo(42, noseY + 10)
         ..quadraticBezierTo(50, noseY + 16, 58, noseY + 10),
       Paint()
-        ..color = AppColors.ink
+        ..color = _outline
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round,
@@ -159,8 +163,8 @@ class _MascotPainter extends CustomPainter {
       ..quadraticBezierTo(60, 84, 50, 88)
       ..quadraticBezierTo(40, 84, 36, 60)
       ..close();
-    _shape(canvas, snout, AppColors.white, stroke: 3);
-    final white = Paint()..color = AppColors.white;
+    _shape(canvas, snout, _paper, stroke: 3);
+    final white = Paint()..color = _paper;
     canvas.drawCircle(const Offset(37, 48), 6, white);
     canvas.drawCircle(const Offset(63, 48), 6, white);
     _paintFace(canvas, eyeY: 48, noseY: 64);
@@ -194,8 +198,8 @@ class _MascotPainter extends CustomPainter {
       ..quadraticBezierTo(60, 70, 74, 62)
       ..quadraticBezierTo(58, 78, 40, 66)
       ..close();
-    _shape(canvas, belly, AppColors.white, stroke: 2.5);
-    canvas.drawCircle(const Offset(74, 46), 4, Paint()..color = AppColors.ink);
+    _shape(canvas, belly, _paper, stroke: 2.5);
+    canvas.drawCircle(const Offset(74, 46), 4, Paint()..color = _outline);
   }
 
   @override
