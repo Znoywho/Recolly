@@ -47,7 +47,7 @@ class SleepDebtCard extends StatelessWidget {
             Text(
               'TB ${measured.length} đêm · cần '
               '${TodayFormat.duration(_mean(measured, (n) => n.needMinutes))}',
-              style: AppTypography.caption,
+              style: tileCaption,
             ),
             const SizedBox(height: AppSpacing.sm),
             _NightBars(nights: nights),
@@ -113,7 +113,7 @@ class _NightBars extends StatelessWidget {
                 nights: nights,
                 below: AppColors.coral,
                 enough: AppColors.green,
-                ink: AppColors.ink,
+                ink: DefaultTextStyle.of(context).style.color ?? AppColors.ink,
               ),
             ),
           ),

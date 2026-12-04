@@ -210,7 +210,7 @@ class _ReadyContent extends StatelessWidget {
           status: snapshot.isAsleep ? 'Đang ngủ' : level.title,
           statusColor: levelColor(level),
         ),
-        Text('${level.hint} · ước tính', style: AppTypography.caption),
+        Text('${level.hint} · ước tính', style: tileCaption),
         const SizedBox(height: AppSpacing.sm),
         if (snapshot.curve.any((p) => p.alertnessScore != null)) ...[
           _DayCurve(points: snapshot.curve, fill: levelColor(level)),
@@ -246,8 +246,9 @@ class _DayCurve extends StatelessWidget {
             points: points,
             now: DateTime.now(),
             fill: fill,
-            ink: AppColors.ink,
-            dotFill: AppColors.white,
+            // The tile's text colour, so the line reads in dark mode too
+            ink: DefaultTextStyle.of(context).style.color ?? AppColors.ink,
+            dotFill: fill,
           ),
         ),
       ),

@@ -2,6 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 
+// Icons and text here take no colour of their own: the tile picks one that
+// reads on its fill, in light and dark mode alike.
+
+/// Small text of a tile; colourless so it follows the tile.
+TextStyle get tileCaption => AppTypography.label.copyWith(
+  fontSize: 12,
+  fontWeight: AppTypography.regular,
+);
+
 // Pieces shared by the alertness and sleep tiles, so both read in the same
 // order: header → value + status chip → caption → mini chart → icon lines.
 
@@ -16,7 +25,7 @@ class TileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.ink),
+        Icon(icon, size: 18),
         const SizedBox(width: AppSpacing.xxs),
         Text(label, style: AppTypography.label),
       ],
@@ -84,9 +93,9 @@ class IconLine extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 14, color: AppColors.ink),
+          Icon(icon, size: 14),
           const SizedBox(width: AppSpacing.xxs),
-          Expanded(child: Text(text, style: AppTypography.caption)),
+          Expanded(child: Text(text, style: tileCaption)),
         ],
       ),
     );

@@ -31,7 +31,8 @@ class QuoteCard extends StatelessWidget {
     final nudge = this.nudge;
     final onTap = this.onTap;
     final card = BrutalCard(
-      color: AppColors.slate,
+      // An accent fill: the same in light and dark mode, dark text reads on it
+      color: AppColors.coral,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -42,7 +43,7 @@ class QuoteCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${animal.displayName} nhắn bạn',
-                  style: AppTypography.label.copyWith(color: AppColors.white),
+                  style: AppTypography.label,
                 ),
               ),
             ],
@@ -50,20 +51,11 @@ class QuoteCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             '“$text”',
-            style: AppTypography.title.copyWith(
-              fontSize: 21,
-              height: 1.3,
-              color: AppColors.white,
-            ),
+            style: AppTypography.title.copyWith(fontSize: 21, height: 1.3),
           ),
           if (nudge != null) ...[
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              nudge,
-              style: AppTypography.body.copyWith(
-                color: AppColors.white.withValues(alpha: 0.85),
-              ),
-            ),
+            Text(nudge, style: AppTypography.body),
           ],
           if (onTap != null) ...[
             const SizedBox(height: AppSpacing.md),
