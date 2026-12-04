@@ -284,6 +284,8 @@ enum QuoteContext {
 }
 
 enum QuoteSource {
+  /// Written by the server's LLM (contract: `Quote.source = llm`).
+  llm('llm'),
   gemini('gemini'),
   fallback('fallback');
 
