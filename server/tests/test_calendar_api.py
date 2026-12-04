@@ -359,3 +359,18 @@ def test_check_needs_sync_on(client, connected):
     settings(client, connected, sync_mode="off")
     response = client.post(f"{API}/calendar/sync/check", headers=connected)
     assert (response.status_code, response.json()["code"]) == (409, "CALENDAR_SYNC_OFF")
+
+
+def test_an_occurrence_edited_alone_is_excluded_from_the_series_on_google(client, connected, google):
+    series = create_event(client, connected, title="Họp CLB", rrule="FREQ=WEEKLY;BYDAY=MO;UNTIL=20261130")
+    sync(client, connected)
+    items = client.get(f"{API}/events", params=NOVEMBER, headers=connected).json()["items"]
+    client.patch(f"{API}/events/{series['id']}", headers=connected, json={
+        "occurrence_start": items[1]["occurrence_start"],
+        "start_at": "2026-11-10T20:00:00+07:00", "end_at": "2026-11-10T21:00:00+07:00"})
+    sync(client, connected)
+    on_google = google.events()
+    [rule] = [e for e in on_google if e.get("recurrence")]
+    assert "EXDATE;TZID=Asia/Ho_Chi_Minh:20261109T190000" in rule["recurrence"]
+    [alone] = [e for e in on_google if not e.get("recurrence")]
+    assert alone["start"]["dateTime"] == "2026-11-10T20:00:00+07:00"

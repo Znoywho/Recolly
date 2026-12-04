@@ -939,13 +939,22 @@ paths:
     delete:
       tags: [Events]
       operationId: deleteEvent
-      summary: E5 · Delete an event
-      description: A synced event is also deleted from Google Calendar (automatically, unless `sync_mode = off`).
+      summary: E5 · Delete an event, or one occurrence of a recurring event
+      description: |
+        A synced event is also deleted from Google Calendar (automatically, unless `sync_mode = off`).
+        With `occurrence_start` only that occurrence goes: the series skips it (and gets an `EXDATE` on Google).
       x-task-ids: [R58]
+      parameters:
+        - name: occurrence_start
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+          description: The `occurrence_start` of an instance from E1. `422` when it is not an unchanged occurrence.
       responses:
         '204': { description: Deleted. }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   # ─────────────────────────────── Todos ───────────────────────────────
   /todos:
@@ -2518,6 +2527,13 @@ components:
         rrule: { type: [string, 'null'], maxLength: 500 }
         kind: { $ref: '#/components/schemas/EventKind' }
         todo_id: { type: [string, 'null'], format: uuid }
+        occurrence_start:
+          type: string
+          format: date-time
+          description: |
+            Edit only this occurrence (the `occurrence_start` of an instance from E1). The series skips it and a
+            new one-off event with the changes takes its place (returned). Only title, description, location,
+            start_at, end_at and all_day may change; anything else is `422`.
     Event:
       type: object
       required: [id, title, description, location, start_at, end_at, all_day, rrule, kind, source,

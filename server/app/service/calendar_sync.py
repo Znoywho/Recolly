@@ -216,7 +216,7 @@ def to_google(event: Event, tz: ZoneInfo) -> dict[str, Any]:
         "extendedProperties": {"private": {"recolly_id": str(event.id)}},
     }
     if event.moved_from is None:  # one occurrence of a series cannot carry a recurrence
-        body["recurrence"] = [f"RRULE:{event.rrule}"] if event.rrule else []
+        body["recurrence"] = [f"RRULE:{event.rrule}", *_exdates(event, tz)] if event.rrule else []
     if event.kind in COLOR_IDS:
         body["colorId"] = COLOR_IDS[event.kind]
     if event.all_day:
@@ -228,6 +228,13 @@ def to_google(event: Event, tz: ZoneInfo) -> dict[str, Any]:
         body["start"] = {"dateTime": event.start_at.astimezone(tz).isoformat(), "timeZone": tz.key}
         body["end"] = {"dateTime": event.end_at.astimezone(tz).isoformat(), "timeZone": tz.key}
     return body
+
+
+def _exdates(event: Event, tz: ZoneInfo) -> list[str]:
+    """EXDATE lines for occurrences edited or deleted on their own, so Google skips them too."""
+    if event.all_day:
+        return [f"EXDATE;VALUE=DATE:{e.original_start.astimezone(tz):%Y%m%d}" for e in event.exceptions]
+    return [f"EXDATE;TZID={tz.key}:{e.original_start.astimezone(tz):%Y%m%dT%H%M%S}" for e in event.exceptions]
 
 
 def _utc_iso(value: datetime | str) -> str:

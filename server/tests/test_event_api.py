@@ -111,3 +111,46 @@ def test_events_of_other_users_are_not_found(client, auth, db):
     event = create(client, other)
     assert client.get(f"{API}/events/{event['id']}", headers=auth).status_code == 404
     assert client.delete(f"{API}/events/{event['id']}", headers=auth).status_code == 404
+
+
+def weekly_meetings(client, headers):
+    """Mondays 19:00 in November; NOVEMBER lists 2, 9, 16, 23. Returns (series, its occurrences)."""
+    series = create(client, headers, title="Họp CLB", rrule="FREQ=WEEKLY;BYDAY=MO;UNTIL=20261130")
+    items = client.get(f"{API}/events", params=NOVEMBER, headers=headers).json()["items"]
+    return series, [e for e in items if e["id"] == series["id"]]
+
+
+def test_edit_only_one_occurrence(client, auth):
+    series, occurrences = weekly_meetings(client, auth)
+    second = occurrences[1]["occurrence_start"]  # 9/11 19:00
+    response = client.patch(f"{API}/events/{series['id']}", headers=auth, json={
+        "occurrence_start": second, "title": "Họp CLB (dời)",
+        "start_at": "2026-11-10T20:00:00+07:00", "end_at": "2026-11-10T21:30:00+07:00"})
+    assert response.status_code == 200, response.text
+    moved = response.json()
+    assert (moved["title"], moved["rrule"]) == ("Họp CLB (dời)", None)
+
+    items = client.get(f"{API}/events", params=NOVEMBER, headers=auth).json()["items"]
+    starts = sorted(e["start_at"] for e in items)
+    assert "2026-11-09T19:00:00+07:00" not in starts  # the series skips it
+    assert "2026-11-10T20:00:00+07:00" in starts and "2026-11-16T19:00:00+07:00" in starts
+    assert len(items) == 4  # 3 left in the series + the moved one
+
+    # The same date cannot be changed twice through the series, nor gets a rule change
+    again = client.patch(f"{API}/events/{series['id']}", headers=auth, json={"occurrence_start": second, "title": "x"})
+    assert again.status_code == 422
+    rule = client.patch(f"{API}/events/{series['id']}", headers=auth,
+                        json={"occurrence_start": occurrences[2]["occurrence_start"], "rrule": None})
+    assert rule.status_code == 422
+
+
+def test_delete_only_one_occurrence(client, auth):
+    series, occurrences = weekly_meetings(client, auth)
+    response = client.delete(f"{API}/events/{series['id']}", headers=auth,
+                             params={"occurrence_start": occurrences[0]["occurrence_start"]})
+    assert response.status_code == 204
+    items = client.get(f"{API}/events", params=NOVEMBER, headers=auth).json()["items"]
+    assert [e["start_at"][:10] for e in items] == ["2026-11-09", "2026-11-16", "2026-11-23"]
+    wrong = client.delete(f"{API}/events/{series['id']}", headers=auth,
+                          params={"occurrence_start": "2026-11-03T19:00:00+07:00"})  # a Tuesday
+    assert wrong.status_code == 422

@@ -46,6 +46,9 @@ class EventUpdate(PatchModel):
     rrule: str | None = Field(default=None, max_length=500)
     kind: EventKind | None = None
     todo_id: UUID | None = None
+    occurrence_start: AwareDatetime | None = Field(
+        default=None, description="Edit only this occurrence of a recurring event (its `occurrence_start` from E1); "
+                                  "the series skips it and an own event takes the new fields.")
 
 
 class EventRead(ORMModel):
