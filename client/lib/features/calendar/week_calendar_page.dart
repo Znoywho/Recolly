@@ -166,7 +166,6 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     setState(() {
       loading = true;
       error = null;
-      pendingScroll = true;
     });
     try {
       final eventList = await repos.events.listEvents(from: from, to: to);
@@ -215,6 +214,8 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
 
   void changeWeek(int step) {
     selectedDay = selectedDay.add(Duration(days: 7 * step));
+    // Scroll on a new day or week only: a reload after an edit keeps the place
+    pendingScroll = true;
     loadWeek();
   }
 
