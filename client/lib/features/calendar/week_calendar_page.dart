@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:client/core/di/repository_scope.dart';
 import 'package:client/data/data.dart';
 import 'package:flutter/material.dart';
@@ -14,9 +16,12 @@ import 'event_detail_page.dart';
 
 const int firstHour = 0;
 const int lastHour = 24;
-const double hourHeight = 27;
+// Android Calendar's default day view uses 64 dp per hour and a 24 px minimum event
+const double hourHeight = 64;
 const double hourLabelWidth = 40;
-const double minBlockHeight = 46;
+const double minBlockHeight = 28;
+// Below this a block shows one line: "Title · 07:30"
+const double compactBlockHeight = 44;
 const Color skeletonColor = Color(0xFFE4DFD2);
 
 // Placeholder blocks while loading (start hour, end hour, full width)
@@ -100,6 +105,8 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   List<CalendarEvent> events = [];
   List<Todo> deadlines = [];
   List<BiorhythmWindow> goldenHours = [];
+  // Afternoon dip and other low-alertness windows (biorhythm lowWindows)
+  List<BiorhythmWindow> lowHours = [];
   bool loading = true;
   bool started = false;
   String? error;
@@ -112,8 +119,29 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   bool generating = false;
   bool applying = false;
 
+  // Moves the "now" line every minute
+  late final Timer nowTimer;
+
+  // Placed at the hour to show first; scrolled to after a day loads
+  final scrollAnchor = GlobalKey();
+  bool pendingScroll = true;
+
   DateTime get weekStart =>
       selectedDay.subtract(Duration(days: selectedDay.weekday - 1));
+
+  @override
+  void initState() {
+    super.initState();
+    nowTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted && sameDay(selectedDay, DateTime.now())) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    nowTimer.cancel();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -138,6 +166,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     setState(() {
       loading = true;
       error = null;
+      pendingScroll = true;
     });
     try {
       final eventList = await repos.events.listEvents(from: from, to: to);
@@ -171,10 +200,16 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
       final bio = await RepositoryScope.of(context).sleep
           .getBiorhythm(date: day, days: 1);
       if (!mounted || day != selectedDay) return;
-      setState(() => goldenHours = bio.peakWindows);
+      setState(() {
+        goldenHours = bio.peakWindows;
+        lowHours = bio.lowWindows;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() => goldenHours = []);
+      setState(() {
+        goldenHours = [];
+        lowHours = [];
+      });
     }
   }
 
@@ -187,6 +222,8 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     setState(() {
       selectedDay = day;
       goldenHours = [];
+      lowHours = [];
+      pendingScroll = true;
     });
     loadGoldenHours();
   }
@@ -219,11 +256,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
           textColor: e.kind == EventKind.bedtime
               ? AppColors.white
               : AppColors.ink,
-          icon: e.kind == EventKind.bedtime
-              ? Icons.nightlight_round
-              : inGoldenHours(e.startAt.toLocal(), e.endAt.toLocal())
-              ? Icons.bolt
-              : null,
+          icon: e.kind == EventKind.bedtime ? Icons.nightlight_round : null,
           fullWidth: e.kind == EventKind.bedtime,
           event: e,
         ),
@@ -319,11 +352,6 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   static String two(int n) => n.toString().padLeft(2, '0');
 
   static String hhmm(DateTime d) => '${two(d.hour)}:${two(d.minute)}';
-
-  // True when [start, end) overlaps one of today's golden-hour windows
-  bool inGoldenHours(DateTime start, DateTime end) => goldenHours.any(
-    (w) => w.start.toLocal().isBefore(end) && w.end.toLocal().isAfter(start),
-  );
 
   static String shortHour(DateTime d) =>
       d.minute == 0 ? '${d.hour}h' : '${d.hour}h${two(d.minute)}';
@@ -514,63 +542,100 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   @override
   Widget build(BuildContext context) {
     final blocks = blocksOfDay();
+    if (pendingScroll && !loading) {
+      pendingScroll = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final anchor = scrollAnchor.currentContext;
+        if (anchor != null && anchor.mounted) {
+          Scrollable.ensureVisible(
+            anchor,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    }
+    // Header, week strip and day title stay put; only the day scrolls
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: loadWeek,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.xs,
-              AppSpacing.lg,
-              AppSpacing.whitespace,
-            ),
-            children: [
-              header(),
-              const SizedBox(height: AppSpacing.xxs),
-              Text(weekLabel(), style: AppTypography.label),
-              const SizedBox(height: AppSpacing.sm),
-              weekStrip(),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.xs,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    '${weekdayLongNames[selectedDay.weekday - 1]}, '
-                    '${selectedDay.day} tháng ${selectedDay.month}',
-                    style: AppTypography.label,
-                  ),
-                  if (!loading && error == null)
-                    Text(
-                      '${blocks.length} sự kiện',
-                      style: AppTypography.label.copyWith(
-                        fontWeight: AppTypography.regular,
+                  header(),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(weekLabel(), style: AppTypography.label),
+                  const SizedBox(height: AppSpacing.sm),
+                  weekStrip(),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${weekdayLongNames[selectedDay.weekday - 1]}, '
+                        '${selectedDay.day} tháng ${selectedDay.month}',
+                        style: AppTypography.label,
                       ),
-                    ),
+                      if (!loading && error == null)
+                        Text(
+                          '${blocks.length} sự kiện',
+                          style: AppTypography.label.copyWith(
+                            fontWeight: AppTypography.regular,
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              // Only while a suggestion is shown, so the screen stays as Figma
-              if (error == null && suggestion != null) ...[
-                scheduleBar(suggestion!),
-                const SizedBox(height: AppSpacing.md),
-              ],
-              if (error != null)
-                statusCard(
-                  color: AppColors.coral,
-                  icon: Icons.wifi_off_rounded,
-                  title: 'Mất kết nối',
-                  message: error!,
-                  button: 'Thử lại',
-                  onPressed: loadWeek,
-                )
-              else
-                timeline(loading ? [] : blocks),
-              if (suggestion != null && suggestion!.unscheduled.isNotEmpty)
-                unscheduledCard(suggestion!.unscheduled),
-            ],
-          ),
+            ),
+            Expanded(
+              // Repaints of the scrolling day stay inside it
+              child: RepaintBoundary(
+                child: RefreshIndicator(
+                  onRefresh: loadWeek,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.sm,
+                      AppSpacing.lg,
+                      AppSpacing.whitespace,
+                    ),
+                    children: [
+                      // Only while a suggestion is shown, so the screen stays as Figma
+                      if (error == null && suggestion != null) ...[
+                        scheduleBar(suggestion!),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                      if (error != null)
+                        statusCard(
+                          color: AppColors.coral,
+                          icon: Icons.wifi_off_rounded,
+                          title: 'Mất kết nối',
+                          message: error!,
+                          button: 'Thử lại',
+                          onPressed: loadWeek,
+                        )
+                      else
+                        timeline(loading ? [] : blocks),
+                      if (suggestion != null &&
+                          suggestion!.unscheduled.isNotEmpty)
+                        unscheduledCard(suggestion!.unscheduled),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -697,27 +762,72 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
         final laneWidth = width - hourLabelWidth - 14;
         final items = blocks.where((b) => b.todo == null).toList();
         final deadlines = blocks.where((b) => b.todo != null).toList();
-        // Golden windows of this day, hidden when the day is empty
-        final golden = blocks.isEmpty
-            ? <BiorhythmWindow>[]
-            : goldenHours
+        // Golden and low windows of this day, hidden when the day is empty
+        List<BiorhythmWindow> ofDay(List<BiorhythmWindow> windows) =>
+            blocks.isEmpty
+            ? const []
+            : windows
                   .where((w) => sameDay(w.start.toLocal(), selectedDay))
                   .toList();
+        final golden = ofDay(goldenHours);
+        final low = ofDay(lowHours);
+        final now = DateTime.now();
+        final isToday = sameDay(now, selectedDay);
+        // First thing to show: an hour before now, else the first block, else 7h.
+        // Bedtime is skipped: last night's sleep always starts the day.
+        final firstAwake = items.where((b) => !b.fullWidth).firstOrNull;
+        final anchorTop = isToday
+            ? topOf(now.subtract(const Duration(hours: 1)))
+            : firstAwake != null
+            ? topOf(firstAwake.start.subtract(const Duration(minutes: 30)))
+            : (7 - firstHour) * hourHeight;
         return SizedBox(
           height: height + AppSpacing.md,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              // Golden hours: a band across the whole row, behind the events,
-              // so it reads as "this time of day is golden" under anything
-              for (final w in golden)
-                Positioned(
-                  top: topOf(w.start.toLocal()),
-                  left: 0,
-                  right: 0,
-                  height: topOf(w.end.toLocal()) - topOf(w.start.toLocal()),
-                  child: goldenBand(),
+              Positioned(
+                top: anchorTop,
+                left: 0,
+                child: SizedBox(key: scrollAnchor, width: 1, height: 1),
+              ),
+              // Golden hours (yellow) and dips (grey): striped bands across
+              // the row, behind the events, plus a rail at the lane's edge
+              for (final (windows, stripe, tint, rail) in [
+                (
+                  golden,
+                  AppColors.yellow,
+                  AppColors.yellow.withValues(alpha: 0.12),
+                  AppColors.yellow,
                 ),
+                (
+                  low,
+                  AppColors.ink.withValues(alpha: 0.10),
+                  AppColors.ink.withValues(alpha: 0.03),
+                  AppColors.disabled,
+                ),
+              ])
+                for (final w in windows) ...[
+                  Positioned(
+                    top: topOf(w.start.toLocal()),
+                    left: 0,
+                    right: 0,
+                    height: topOf(w.end.toLocal()) - topOf(w.start.toLocal()),
+                    child: hatchBand(stripe, tint),
+                  ),
+                  Positioned(
+                    top: topOf(w.start.toLocal()),
+                    left: hourLabelWidth - 2,
+                    width: 5,
+                    height: topOf(w.end.toLocal()) - topOf(w.start.toLocal()),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: rail,
+                        border: Border.all(color: AppColors.ink, width: 1.5),
+                      ),
+                    ),
+                  ),
+                ],
               // Hour lines + labels (0h–23h; the closing midnight line has no label)
               for (var h = firstHour; h <= lastHour; h++)
                 Positioned(
@@ -776,16 +886,51 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                   height: blockHeight(b.start, b.end),
                   child: GestureDetector(
                     onTap: () => showBlock(b),
-                    child: eventBlock(b),
+                    child: eventBlock(b, blockHeight(b.start, b.end)),
                   ),
                 ),
-              // The band's label sits on top, so an event starting with the
-              // band cannot hide it; taps still reach the event below
+              // Band labels sit on top, so an event starting with the band
+              // cannot hide them; taps still reach the event below
               for (final w in golden)
                 Positioned(
                   top: topOf(w.start.toLocal()) + 3,
                   right: 4,
-                  child: IgnorePointer(child: goldenLabel(w)),
+                  child: IgnorePointer(
+                    child: bandLabel('☀ Giờ vàng', w, AppColors.yellow),
+                  ),
+                ),
+              for (final w in low)
+                Positioned(
+                  top: topOf(w.start.toLocal()) + 3,
+                  right: 4,
+                  child: IgnorePointer(
+                    child: bandLabel('Giờ trũng', w, AppColors.white),
+                  ),
+                ),
+              // Now: a red line with a dot on the time axis (calendar apps' convention)
+              if (isToday)
+                Positioned(
+                  top: topOf(now) - 5,
+                  left: hourLabelWidth - 5,
+                  right: 0,
+                  height: 10,
+                  child: IgnorePointer(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: AppColors.danger,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        Expanded(
+                          child: Container(height: 2, color: AppColors.danger),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               // Deadlines: a line at the due time + a chip that opens the todo.
               // shortcut: two deadlines at the same minute overlap; fine until it happens.
@@ -808,7 +953,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
               ],
               if (!loading && blocks.isEmpty)
                 Positioned(
-                  top: 60,
+                  top: anchorTop + 12,
                   left: 36,
                   right: 12,
                   child: statusCard(
@@ -967,34 +1112,34 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     return h < minBlockHeight ? minBlockHeight : h;
   }
 
-  // Translucent yellow band with ink edges; label in its top-right corner
-  Widget goldenBand() {
+  // Diagonal stripes over a light tint, ink edges top and bottom
+  Widget hatchBand(Color stripe, Color tint) {
     return IgnorePointer(
-      child: Container(
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.yellow.withValues(alpha: 0.45),
+          color: tint,
           border: Border.symmetric(
             horizontal: BorderSide(
-              color: AppColors.ink.withValues(alpha: 0.6),
+              color: AppColors.ink.withValues(alpha: 0.5),
               width: 1.5,
             ),
           ),
         ),
+        child: CustomPaint(painter: StripesPainter(stripe)),
       ),
     );
   }
 
-  Widget goldenLabel(BiorhythmWindow w) {
+  Widget bandLabel(String name, BiorhythmWindow w, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: AppTheme.brutalBox(
-        color: AppColors.yellow,
+        color: color,
         borderRadius: AppRadii.pillAll,
         hasShadow: false,
       ),
       child: Text(
-        '⚡ Giờ vàng ${shortHour(w.start.toLocal())}–'
-        '${shortHour(w.end.toLocal())}',
+        '$name ${shortHour(w.start.toLocal())}–${shortHour(w.end.toLocal())}',
         style: AppTypography.label.copyWith(fontSize: 11),
       ),
     );
@@ -1027,41 +1172,45 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     );
   }
 
-  Widget eventBlock(CalendarBlock b) {
+  Widget eventBlock(CalendarBlock b, double height) {
     return BrutalCard(
       color: b.color,
       borderStyle: b.suggested != null
           ? BrutalBorderStyle.dashed
           : BrutalBorderStyle.solid,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      // Narrow side-by-side columns keep the room for the title
+      padding: EdgeInsets.symmetric(horizontal: b.cols > 2 ? 6 : 12),
       // A short block with a large system font is clipped at the bottom
       // instead of painting the "BOTTOM OVERFLOWED" stripes.
       child: Align(
         alignment: Alignment.centerLeft,
         child: SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
-          child: blockContent(b),
+          child: height < compactBlockHeight
+              ? compactContent(b)
+              : blockContent(b, height),
         ),
       ),
     );
   }
 
-  Widget blockContent(CalendarBlock b) {
+  Widget blockContent(CalendarBlock b, double height) {
+    // A tall block wraps its title (up to 3 lines) instead of cutting it short
+    final titleLines = ((height - 26) / 19).floor().clamp(1, 3);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            // The bolt only adds to the band behind; in a narrow column the title needs the room
-            if (b.icon != null && (b.icon != Icons.bolt || b.cols == 1)) ...[
+            if (b.icon != null) ...[
               Icon(b.icon, size: 18, color: b.textColor),
               const SizedBox(width: AppSpacing.xs),
             ],
             Expanded(
               child: Text(
                 b.title,
-                maxLines: 1,
+                maxLines: titleLines,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.body.copyWith(
                   color: b.textColor,
@@ -1081,4 +1230,39 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
       ],
     );
   }
+
+  // Short block: title and start time on one line
+  Widget compactContent(CalendarBlock b) {
+    return Text(
+      '${b.title} · ${hhmm(b.start)}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTypography.label.copyWith(color: b.textColor),
+    );
+  }
+}
+
+// 45° stripes, 2.5 px wide every 10 px, clipped to the band
+class StripesPainter extends CustomPainter {
+  StripesPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2.5;
+    canvas.clipRect(Offset.zero & size);
+    for (var x = -size.height; x < size.width; x += 10) {
+      canvas.drawLine(
+        Offset(x, size.height),
+        Offset(x + size.height, 0),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(StripesPainter old) => old.color != color;
 }
