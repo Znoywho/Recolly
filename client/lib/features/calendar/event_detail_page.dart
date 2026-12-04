@@ -58,8 +58,9 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
       event.kind == EventKind.classSession && event.subjectId != null;
 
   bool get isRecurring => event.rrule != null || event.occurrenceStart != null;
-  bool get canEdit =>
-      isClass || event.todoId != null || event.kind != EventKind.classSession;
+  // Every event can be edited: a class session moved on its own (kind class,
+  // no subject) is a one-off event and opens the plain event editor.
+  bool get canEdit => true;
 
   static String two(int n) => n.toString().padLeft(2, '0');
 
