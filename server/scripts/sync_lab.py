@@ -79,7 +79,7 @@ def print_saved(answer: dict) -> None:
 # ─────────────────────────── commands ───────────────────────────
 
 def cmd_status(db, user, http, args):
-    """Connection, mode, policy, pending and conflict counts."""
+    """Connection, mode and pending count."""
     print(check(http.get("/calendar/status")))
 
 
@@ -179,8 +179,9 @@ def cmd_plan(db, user, http, args):
 
 
 def cmd_sync(db, user, http, args):
-    """Manual sync (push + pull when two-way)."""
-    print(check(http.post("/calendar/sync", json={})))
+    """Manual push: everything pending, or only the given ids (also events made before connecting)."""
+    ids = [full_id(db, Event, prefix) for prefix in args.ids] or None
+    print(check(http.post("/calendar/sync", json={"event_ids": ids})))
 
 
 def cmd_mode(db, user, http, args):
@@ -188,24 +189,15 @@ def cmd_mode(db, user, http, args):
     print(check(http.patch("/calendar/settings", json={"sync_mode": args.mode}))["sync_mode"])
 
 
-def cmd_policy(db, user, http, args):
-    """Change the conflict policy."""
-    print(check(http.patch("/calendar/settings", json={"conflict_policy": args.policy}))["conflict_policy"])
-
-
-def cmd_conflicts(db, user, http, args):
-    """Open conflicts: the app version vs the Google version."""
-    for c in check(http.get("/calendar/conflicts"))["items"]:
-        print(f"{c['id'][:8]} app: {c['local']['title']} {clock(c['local']['start_at'])} | "
-              f"google: {c['google']['title']} {clock(c['google']['start_at'])}")
-
-
-def cmd_resolve(db, user, http, args):
-    """Keep one side of a conflict."""
-    from app.models.event import SyncConflict
-
-    check(http.post(f"/calendar/conflicts/{full_id(db, SyncConflict, args.id)}/resolve", json={"keep": args.keep}))
-    print("đã giải quyết")
+def cmd_check(db, user, http, args):
+    """G9: what can be pushed (next 28 days), with clashes against Google busy times."""
+    answer = check(http.post("/calendar/sync/check"))
+    for e in answer["events"]:
+        clashes = ", ".join(f"{c['title']} {clock(c['start_at'])}" for c in e["clashes"])
+        print(f"{e['id'][:8]} {clock(e['start_at'])} {e['sync_status']:10} {e['title']}"
+              + (f"  ⚠ trùng: {clashes}" if clashes else ""))
+    for moved in answer["rescheduled"]:
+        print(f"  ↪ khối học dời khỏi giờ bận sang {clock(moved['start_at'])}: {moved['title']}")
 
 
 def cmd_reminders(db, user, http, args):
@@ -252,13 +244,9 @@ def parser() -> argparse.ArgumentParser:
     plan = sub.add_parser("plan")
     plan.add_argument("days", type=int, nargs="?", default=3)
     plan.add_argument("--apply", action="store_true")
-    sub.add_parser("sync")
-    sub.add_parser("mode").add_argument("mode", choices=["off", "push", "two_way"])
-    sub.add_parser("policy").add_argument("policy", choices=["ask", "google", "local", "latest"])
-    sub.add_parser("conflicts")
-    r = sub.add_parser("resolve")
-    r.add_argument("id")
-    r.add_argument("keep", choices=["google", "local"])
+    sub.add_parser("sync").add_argument("ids", nargs="*")
+    sub.add_parser("check")
+    sub.add_parser("mode").add_argument("mode", choices=["off", "push"])
     rem = sub.add_parser("reminders")
     rem.add_argument("when")
     rem.add_argument("hours", type=int, nargs="?", default=24)

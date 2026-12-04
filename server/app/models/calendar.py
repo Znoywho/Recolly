@@ -26,21 +26,16 @@ class CalendarConnection(UUIDPrimaryKey, SystemTimeStamp, Base):
     conflict_policy: Mapped[ConflictPolicy] = mapped_column(str_enum(ConflictPolicy), default=ConflictPolicy.ASK)
     # Encrypted by the sync service before saving; never store the raw token.
     refresh_token_encrypted: Mapped[str] = mapped_column(Text)
-    # Google events.list syncToken for incremental pulls (two-way sync).
+    # shortcut: unused since two-way sync was removed (2026-12-04); drop with a real migration.
     sync_token: Mapped[str | None] = mapped_column(String(1024))
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    # Push-notification channel behind POST /calendar/webhook.
+    # shortcut: unused since the webhook was removed (2026-12-04), like sync_token.
     channel_id: Mapped[str | None] = mapped_column(String(64), unique=True)
     channel_resource_id: Mapped[str | None] = mapped_column(String(255))
     channel_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped["User"] = relationship(back_populates="calendar_connection")
-
-    @property
-    def two_way(self) -> bool:
-        """True when edits made on Google are pulled."""
-        return self.sync_mode is SyncMode.TWO_WAY
 
 
 class CalendarDeletion(UUIDPrimaryKey, SystemTimeStamp, Base):

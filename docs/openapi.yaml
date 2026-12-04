@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Recolly API
-  version: 1.0.0-draft.3
+  version: 1.0.0-draft.4
   summary: Backend contract for the Recolly Android app (FastAPI + PostgreSQL).
   description: |
     Machine-readable contract for Recolly (task R01). `docs/api-v1.md` is the
@@ -95,6 +95,12 @@ info:
     `rescheduled` in E2/E4/D2/D4), focus tiers in S1 (`focus`, `window`), todo `difficulty`
     default by category, push type `event_start`. `two_way_sync` stays but is deprecated.
     Design: `server/docs/calendar_sync.md`, `server/docs/scheduler.md`.
+
+    **Draft 4 (2026-12-04): one-way sync only.** `two_way` is removed from `SyncMode` (422), and so
+    are G3/G4 (conflicts) and G5 (webhook). Connecting no longer pushes events made before it: the app
+    calls the new **G9** `POST /calendar/sync/check` and pushes what the user picks with G2
+    `event_ids`. `two_way_sync`, `conflict_policy`, `conflict_count`, `SyncResult.pulled/conflicts`
+    stay in responses but are deprecated (always false / 0).
   contact:
     name: Backend — Member 1 (Lê Thiên Hạo)
   license:
@@ -1219,8 +1225,9 @@ paths:
       description: |
         For users who skipped the Calendar scope at sign-in. Flutter requests the
         `calendar.events` (+ `calendar.app.created`) scopes again and sends the new `server_auth_code`.
-        A new link starts in `sync_mode = push`, writes to a new "Recolly" calendar when
-        `calendar.app.created` was granted (else `primary`), and pushes existing events.
+        A new link starts in `sync_mode = push` and writes to a new "Recolly" calendar when
+        `calendar.app.created` was granted (else `primary`). Events made before connecting stay
+        `not_synced`: the app shows them with G9 and pushes the ones the user picks (G2 `event_ids`).
       x-task-ids: [R30, R32]
       requestBody:
         required: true
@@ -1241,7 +1248,7 @@ paths:
       operationId: disconnectCalendar
       summary: G7 · Disconnect Google Calendar
       description: |
-        Stops the watch channel, deletes the "Recolly" calendar the app created (with its copies; a
+        Deletes the "Recolly" calendar the app created (with its copies; a
         calendar the user picked in G8 is kept) and revokes Calendar access. Local events stay;
         their `sync_status` becomes `not_synced`.
       x-task-ids: [R32]
@@ -1253,13 +1260,11 @@ paths:
     patch:
       tags: [Google Calendar]
       operationId: updateCalendarSettings
-      summary: G8 · Change target calendar, sync mode or conflict policy
+      summary: G8 · Change target calendar or sync mode
       description: |
         `sync_mode`: `off` pauses (changes wait as `pending`, pushed when turned back on),
-        `push` = app → Google only, `two_way` also pulls edits made on the target calendar and keeps
-        a webhook channel. `conflict_policy` decides when the app and Google changed the **same field**
-        of an event (different fields are always merged). `two_way_sync` is deprecated:
-        `true` = `two_way`, `false` = `push`.
+        `push` = app → Google (the only direction; `two_way` was removed → 422).
+        `conflict_policy` is deprecated: stored, no effect.
       x-task-ids: [R32, R46]
       requestBody:
         required: true
@@ -1280,14 +1285,12 @@ paths:
     post:
       tags: [Google Calendar]
       operationId: syncCalendar
-      summary: G2 · Push pending events (and pull changes when two-way)
+      summary: G2 · Push pending events, or the events the user picked
       description: |
-        Changes are pushed automatically after every save; G2 is the "sync now" button (retry
-        errors, pull right away). `409 CALENDAR_SYNC_OFF` while `sync_mode = off`.
-        Pull: edits on Google to an event the app did not change are taken (a class series also
-        moves its timetable subject); when both changed it, changes to different fields are merged
-        and the same field follows `conflict_policy`. Events Google adds or moves onto CP-SAT blocks
-        make those blocks move.
+        Changes are pushed automatically after every save; G2 retries what is still `pending`/`error`.
+        With `event_ids` it pushes only those, including `not_synced` events made before connecting
+        (picked after G9). The app's version always wins on Google; nothing is pulled.
+        `409 CALENDAR_SYNC_OFF` while `sync_mode = off`.
       x-task-ids: [R30, R31, R45]
       requestBody:
         required: false
@@ -1305,65 +1308,28 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
-  /calendar/conflicts:
-    get:
-      tags: [Google Calendar]
-      operationId: listCalendarConflicts
-      summary: G3 · Unresolved sync conflicts
-      x-task-ids: [R45, R46]
-      responses:
-        '200':
-          description: Conflicts, oldest first.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/SyncConflictList' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-
-  /calendar/conflicts/{id}/resolve:
-    parameters:
-      - $ref: '#/components/parameters/IdPath'
+  /calendar/sync/check:
     post:
       tags: [Google Calendar]
-      operationId: resolveCalendarConflict
-      summary: G4 · Keep the local or the Google version
-      x-task-ids: [R45, R46]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ConflictResolveRequest' }
-      responses:
-        '200':
-          description: The event after resolution.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Event' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-
-  /calendar/webhook:
-    post:
-      tags: [Google Calendar]
-      operationId: googleCalendarWebhook
-      summary: G5 · Google push notification (called by Google, not Flutter)
+      operationId: checkCalendarSync
+      summary: G9 · What can be pushed, with clashes against Google busy times
       description: |
-        Verified by `X-Goog-Channel-Token`. Always answers 200 quickly; the incremental sync runs in
-        the background. Body is empty. Unknown channel or bad token → 200 as well, but ignored (so
-        Google stops retrying) and logged.
-      x-task-ids: [R45]
-      security:
-        - googleChannelToken: []
-      parameters:
-        - { name: X-Goog-Channel-ID, in: header, required: true, schema: { type: string } }
-        - { name: X-Goog-Resource-ID, in: header, required: true, schema: { type: string } }
-        - name: X-Goog-Resource-State
-          in: header
-          required: true
-          schema: { type: string, enum: [sync, exists, not_exists] }
-        - { name: X-Goog-Message-Number, in: header, required: false, schema: { type: string } }
+        Call before showing the push screen (right after connecting, or from "Đồng bộ").
+        Lists every event not on Google yet (`not_synced` / `pending` / `error`) in the next 28 days.
+        Easy clashes are solved here: a CP-SAT study/rest block inside a Google busy time is
+        re-planned (`rescheduled`; the new blocks are `not_synced` and also listed in `events`).
+        Hard clashes (class, manual event, fixed todo slot) come back in each event's `clashes`
+        (`source = google`) for the user to decide: push anyway, move it, or skip it.
+        Google events marked "free" never clash. `409 CALENDAR_SYNC_OFF` while `sync_mode = off`.
+      x-task-ids: [R30, R33]
       responses:
-        '200': { description: Received. }
+        '200':
+          description: Events to pick from.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyncCheck' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   # ───────────────────────── Reminders & motivation ─────────────────────────
   /reminder-settings:
@@ -1503,7 +1469,6 @@ webhooks:
         | `kss_prompt` | `kss_prompts_per_day` random awake times inside `kss_prompt_window` |
         | `sleep_confirm` | morning, when an unconfirmed inferred sleep log exists |
         | `motivation` | after a study block ends or a todo is done |
-        | `sync_conflict` | a two-way sync conflict is detected |
 
         Nothing is sent during `quiet_hours` except `bedtime`.
       requestBody:
@@ -1520,11 +1485,6 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: Backend-issued access token (15 min). Renew with A2.
-    googleChannelToken:
-      type: apiKey
-      in: header
-      name: X-Goog-Channel-Token
-      description: Secret set when the server creates the Google watch channel.
 
   parameters:
     IdPath:
@@ -1702,12 +1662,13 @@ components:
       enum: [not_synced, pending, synced, conflict, error]
     SyncMode:
       type: string
-      enum: [off, push, two_way]
-      description: '`off` paused · `push` app → Google (default) · `two_way` also pull edits made on Google.'
+      enum: [off, push]
+      description: '`off` paused · `push` app → Google (default; two-way sync was removed in draft 4).'
     ConflictPolicy:
       type: string
       enum: [ask, google, local, latest]
-      description: When the app and Google changed the same field of an event. `ask` (default) keeps a G3 conflict.
+      deprecated: true
+      description: No effect since draft 4 (one-way sync only).
     TodoStatus:
       type: string
       enum: [todo, in_progress, done]
@@ -2956,10 +2917,10 @@ components:
         calendar_id: { type: [string, 'null'], examples: [primary, recolly@group.calendar.google.com] }
         sync_mode: { $ref: '#/components/schemas/SyncMode' }
         conflict_policy: { $ref: '#/components/schemas/ConflictPolicy' }
-        two_way_sync: { type: boolean, deprecated: true, description: '`sync_mode == two_way`.' }
+        two_way_sync: { type: boolean, deprecated: true, description: Always false. }
         last_synced_at: { type: [string, 'null'], format: date-time }
-        pending_count: { type: integer }
-        conflict_count: { type: integer }
+        pending_count: { type: integer, description: 'Waiting for Google: pending/error events, deletions, and not_synced events still ahead (pick them after G9).' }
+        conflict_count: { type: integer, deprecated: true, description: Always 0. }
     CalendarSettingsUpdate:
       type: object
       minProperties: 1
@@ -2967,53 +2928,33 @@ components:
         calendar_id: { type: string, description: '`primary` or a calendar ID the user can write to.' }
         sync_mode: { $ref: '#/components/schemas/SyncMode' }
         conflict_policy: { $ref: '#/components/schemas/ConflictPolicy' }
-        two_way_sync: { type: boolean, deprecated: true, description: '`true` = `two_way`, `false` = `push`; `sync_mode` wins.' }
     SyncRequest:
       type: object
       properties:
         event_ids:
           type: [array, 'null']
           items: { type: string, format: uuid }
-          description: Only these events; `null` → all pending.
+          description: Only these events, also `not_synced` ones made before connecting; `null` → all pending.
     SyncResult:
       type: object
       required: [pushed, pulled, failed, conflicts]
       properties:
         pushed: { type: integer }
-        pulled: { type: integer, description: Changes imported from Google (two-way only). }
+        pulled: { type: integer, deprecated: true, description: Always 0. }
         failed: { type: integer }
-        conflicts: { type: integer }
-    GoogleEventSnapshot:
+        conflicts: { type: integer, deprecated: true, description: Always 0. }
+    SyncCheck:
       type: object
-      required: [title, description, location, start_at, end_at, updated_at]
+      required: [events, rescheduled]
       properties:
-        title: { type: string }
-        description: { type: [string, 'null'] }
-        location: { type: [string, 'null'] }
-        start_at: { type: string, format: date-time }
-        end_at: { type: string, format: date-time }
-        updated_at: { type: string, format: date-time }
-    SyncConflict:
-      type: object
-      required: [id, event_id, local, google, detected_at]
-      properties:
-        id: { type: string, format: uuid }
-        event_id: { type: string, format: uuid }
-        local: { $ref: '#/components/schemas/Event' }
-        google: { $ref: '#/components/schemas/GoogleEventSnapshot' }
-        detected_at: { type: string, format: date-time }
-    SyncConflictList:
-      type: object
-      required: [items]
-      properties:
-        items:
+        events:
           type: array
-          items: { $ref: '#/components/schemas/SyncConflict' }
-    ConflictResolveRequest:
-      type: object
-      required: [keep]
-      properties:
-        keep: { type: string, enum: [local, google] }
+          items: { $ref: '#/components/schemas/EventSaved' }
+          description: Not on Google yet, next 28 days; `clashes` = Google busy times it overlaps.
+        rescheduled:
+          type: array
+          items: { $ref: '#/components/schemas/Event' }
+          description: CP-SAT blocks re-planned out of Google busy times (also in `events`).
 
     # ─────────── Reminders ───────────
     ReminderSettings:

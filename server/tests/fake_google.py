@@ -1,7 +1,6 @@
 """In-memory stand-in for GoogleClient with the same method contract.
 
-Calendars keep every event (deleted ones as `cancelled`) plus a change log, so syncToken
-pulls return only what changed since the token was issued.
+Calendars keep every event (deleted ones as `cancelled`).
 """
 
 import copy
@@ -9,7 +8,7 @@ import itertools
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from app.service.google import EventPage, GoogleAuthRevoked, GoogleError, GoogleGrant, GoogleUnavailable
+from app.service.google import GoogleAuthRevoked, GoogleError, GoogleGrant, GoogleUnavailable
 
 CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events"
 APP_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.app.created"
@@ -19,8 +18,6 @@ class FakeGoogle:
     def __init__(self):
         self.grants: dict[str, GoogleGrant] = {}
         self.calendars: dict[str, dict[str, dict[str, Any]]] = {"primary": {}}
-        self.changes: list[tuple[int, str, str]] = []  # (seq, calendar_id, event_id)
-        self.channels: dict[str, str] = {}  # channel id -> resource id
         self.revoked_tokens: list[str] = []
         self.revoked = False
         self.down = False
@@ -45,7 +42,6 @@ class FakeGoogle:
         seq = next(self._seq)
         item["etag"] = f'"{seq}"'
         item["updated"] = datetime.now(UTC).isoformat()
-        self.changes.append((seq, calendar_id, item["id"]))
 
     def edit_on_google(self, event_id: str, calendar_id: str = "primary", **fields: Any) -> dict:
         item = self.calendars[calendar_id][event_id]
@@ -109,14 +105,11 @@ class FakeGoogle:
         self._touch(calendar_id, item)
         return copy.deepcopy(item)
 
-    def patch_event(self, token: str, calendar_id: str, event_id: str, body: dict[str, Any],
-                    etag: str | None = None) -> dict:
+    def patch_event(self, token: str, calendar_id: str, event_id: str, body: dict[str, Any]) -> dict:
         self._check(token)
         item = self.calendars.get(calendar_id, {}).get(event_id)
         if item is None or item["status"] == "cancelled":
             raise GoogleError(404, "notFound")
-        if etag is not None and etag != item["etag"]:
-            raise GoogleError(412, "conditionNotMet")
         for key, value in body.items():
             if value is None:
                 item.pop(key, None)
@@ -131,19 +124,6 @@ class FakeGoogle:
         if item is not None and item["status"] != "cancelled":
             item["status"] = "cancelled"
             self._touch(calendar_id, item)
-
-    def list_events(self, token: str, calendar_id: str, *, sync_token: str | None = None,
-                    time_min: datetime | None = None, page_token: str | None = None) -> EventPage:
-        self._check(token)
-        calendar = self.calendars.get(calendar_id, {})
-        if sync_token is None:
-            items = [e for e in calendar.values() if e["status"] != "cancelled"]
-        else:
-            since = int(sync_token)
-            changed = {eid for seq, cid, eid in self.changes if cid == calendar_id and seq > since}
-            items = [calendar[eid] for eid in changed]
-        last = max((seq for seq, *_ in self.changes), default=0)
-        return EventPage(items=copy.deepcopy(items), next_page_token=None, next_sync_token=str(last))
 
     def create_calendar(self, token: str, summary: str, time_zone: str) -> str:
         self._check(token)
@@ -168,12 +148,3 @@ class FakeGoogle:
     def can_write(self, token: str, calendar_id: str) -> bool:
         self._check(token)
         return calendar_id in self.calendars
-
-    def watch(self, token: str, calendar_id: str, channel_id: str, channel_token: str,
-              address: str) -> tuple[str, datetime]:
-        self._check(token)
-        self.channels[channel_id] = f"resource-{channel_id}"
-        return self.channels[channel_id], datetime.now(UTC) + timedelta(days=7)
-
-    def stop_channel(self, token: str, channel_id: str, resource_id: str) -> None:
-        self.channels.pop(channel_id, None)

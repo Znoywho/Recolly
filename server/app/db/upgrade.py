@@ -17,6 +17,11 @@ STATEMENTS = [
        END $$""",
     "ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS conflict_policy VARCHAR(32) NOT NULL DEFAULT 'ask'",
     "ALTER TABLE events ADD COLUMN IF NOT EXISTS synced_snapshot JSONB",
+    # Two-way sync removed (2026-12-04): such users go back to one-way, and an open conflict keeps the
+    # app's version (pushed again). Columns sync_token / channel_* / conflict_policy stay, unused.
+    "UPDATE calendar_connections SET sync_mode = 'push', sync_token = NULL WHERE sync_mode = 'two_way'",
+    "UPDATE sync_conflicts SET resolved_at = now(), resolution = 'local' WHERE resolved_at IS NULL",
+    "UPDATE events SET sync_status = 'pending' WHERE sync_status = 'conflict'",
 ]
 
 

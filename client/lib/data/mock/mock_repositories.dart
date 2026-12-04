@@ -1022,11 +1022,8 @@ class MockCalendarSyncRepository extends _Mock
     twoWaySync: false,
     lastSyncedAt: DateTime.now().subtract(const Duration(hours: 3)),
     pendingCount: 3,
-    conflictCount: 1,
+    conflictCount: 0,
   );
-
-  // Conflict ids already resolved (R46)
-  final Set<String> _resolved = {};
 
   @override
   Future<CalendarStatus> getStatus() async {
@@ -1065,10 +1062,7 @@ class MockCalendarSyncRepository extends _Mock
     return _status = CalendarStatus.fromJson({
       ..._status.toJson(),
       'calendar_id': ?calendarId,
-      if (syncMode != null) ...{
-        'sync_mode': syncMode.toJson(),
-        'two_way_sync': syncMode == SyncMode.twoWay,
-      },
+      if (syncMode != null) ...{'sync_mode': syncMode.toJson()},
     });
   }
 
@@ -1085,58 +1079,37 @@ class MockCalendarSyncRepository extends _Mock
   }
 
   @override
-  Future<List<SyncConflict>> listConflicts() async {
+  Future<SyncCheck> check() async {
     await delay();
-    final local = _event(
-      'mock-event-club',
-      'Họp CLB Tin học',
-      _thisWeek(6, 9),
-      _thisWeek(6, 11),
-      location: 'Hội trường E',
-      syncStatus: SyncStatus.conflict,
+    final moved = _event(
+      'mock-event-moved-study',
+      'Ôn Giải tích',
+      _thisWeek(4, 20),
+      _thisWeek(4, 21, 30),
+      kind: EventKind.study,
+      source: EventSource.scheduler,
+      syncStatus: SyncStatus.notSynced,
     );
-    if (_resolved.contains('mock-conflict-1')) return [];
-    return [
-      SyncConflict(
-        id: 'mock-conflict-1',
-        eventId: local.id,
-        local: local,
-        google: GoogleEventSnapshot(
-          title: 'Họp CLB Tin học (dời giờ)',
-          location: 'Hội trường E',
-          startAt: _thisWeek(6, 10),
-          endAt: _thisWeek(6, 12),
-          updatedAt: DateTime.now().subtract(const Duration(hours: 2)),
-        ),
-        detectedAt: DateTime.now().subtract(const Duration(hours: 1)),
-      ),
-    ];
-  }
-
-  @override
-  Future<CalendarEvent> resolveConflict(
-    String id,
-    ConflictResolution keep,
-  ) async {
-    final conflict = (await listConflicts()).firstWhere(
-      (c) => c.id == id,
-      orElse: () => throw notFound('CONFLICT_NOT_FOUND'),
-    );
-    final g = conflict.google;
-    _resolved.add(id);
-    _status = CalendarStatus.fromJson({
-      ..._status.toJson(),
-      'conflict_count': 0,
+    final club = CalendarEvent.fromJson({
+      ..._event(
+        'mock-event-club',
+        'Họp CLB Tin học',
+        _thisWeek(6, 9),
+        _thisWeek(6, 11),
+        location: 'Hội trường E',
+        syncStatus: SyncStatus.notSynced,
+      ).toJson(),
+      'clashes': [
+        {
+          'title': 'Đi làm thêm',
+          'start_at': formatDateTime(_thisWeek(6, 10)),
+          'end_at': formatDateTime(_thisWeek(6, 13)),
+          'source': 'google',
+          'event_id': null,
+        },
+      ],
     });
-    return CalendarEvent.fromJson({
-      ...conflict.local.toJson(),
-      if (keep == ConflictResolution.google) ...{
-        'title': g.title,
-        'start_at': formatDateTime(g.startAt),
-        'end_at': formatDateTime(g.endAt),
-      },
-      'sync_status': 'synced',
-    });
+    return SyncCheck(events: [moved, club], rescheduled: [moved]);
   }
 }
 

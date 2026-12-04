@@ -6,7 +6,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/google_auth.dart';
 import 'calendar_push_page.dart';
-import 'conflict_auto_resolver.dart';
 import '../../widgets/widgets.dart';
 
 // R32: Google Calendar connect sheet (Figma "Google Calendar – Đã kết nối"
@@ -54,11 +53,7 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
       error = null;
     });
     try {
-      var s = await repo.getStatus();
-      // R46: two-way conflicts are solved quietly (last edit wins), as before
-      if (s.conflictCount > 0 && await resolveAllConflicts(repo) > 0) {
-        s = await repo.getStatus();
-      }
+      final s = await repo.getStatus();
       if (!mounted) return;
       setState(() {
         status = s;
@@ -73,7 +68,7 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
     }
   }
 
-  // R46: the user picks one-way (default), two-way or paused; never forced
+  // One-way (default) or paused; two-way sync was removed (contract draft 4)
   Future<void> setMode(SyncMode mode) async {
     setState(() => busy = true);
     try {
@@ -122,6 +117,8 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
         if (!mounted) return;
         setState(() => status = s);
         showSnack('Đã kết nối Google Calendar.');
+        // Older events are not pushed on their own: ask which ones go up
+        await openPush();
       }
     } on GoogleSignInException catch (e) {
       // User closed the Google popup -> do nothing
@@ -334,11 +331,7 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
       const SizedBox(height: AppSpacing.lg),
       const Text('Cách đồng bộ', style: AppTypography.subtitle),
       const SizedBox(height: AppSpacing.sm),
-      for (final mode in const [
-        SyncMode.push,
-        SyncMode.twoWay,
-        SyncMode.off,
-      ]) ...[
+      for (final mode in const [SyncMode.push, SyncMode.off]) ...[
         modeOption(mode, s.syncMode),
         const SizedBox(height: AppSpacing.xs),
       ],
@@ -358,13 +351,8 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
   static const modeTexts = {
     SyncMode.push: (
       'Một chiều: app → Google',
-      'Lịch học, khối học và todo có giờ tự lên Google. Sửa trên Google '
+      'Lịch mới hoặc vừa sửa trong app tự lên Google. Sửa trên Google '
           'không làm đổi lịch trong app.',
-    ),
-    SyncMode.twoWay: (
-      'Hai chiều',
-      'Sửa hoặc dời lịch Recolly trên Google thì app cũng đổi theo. '
-          'Lịch cá nhân của bạn không bị chép vào app.',
     ),
     SyncMode.off: (
       'Tạm dừng',

@@ -112,10 +112,16 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
     );
     setState(() => busy = true);
     try {
-      await widget.repo.updateEvent(
+      final saved = await widget.repo.updateEvent(
         event.id,
         EventUpdate(startAt: newStart, endAt: newStart.add(length)),
       );
+      if (!mounted) return;
+      final clash = saved.googleClashes.firstOrNull;
+      if (clash != null && !await keepDespiteClash(clash)) {
+        setState(() => busy = false);
+        return; // saved; the user picks another time with "Dời giờ" again
+      }
       if (!mounted) return;
       Navigator.pop(context, 'moved');
     } catch (e) {
@@ -123,6 +129,34 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
       setState(() => busy = false);
       showSnack('Không dời được, thử lại nhé.');
     }
+  }
+
+  // The new time overlaps a busy time on the user's Google calendar: ask
+  Future<bool> keepDespiteClash(Clash clash) async {
+    String hm(DateTime t) =>
+        '${t.toLocal().hour.toString().padLeft(2, '0')}:'
+        '${t.toLocal().minute.toString().padLeft(2, '0')}';
+    final keep = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Trùng giờ với lịch Google'),
+        content: Text(
+          'Giờ mới trùng "${clash.title}" (${hm(clash.startAt)}–${hm(clash.endAt)}) '
+          'trên Google Calendar của bạn.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Chọn giờ khác'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Vẫn giữ'),
+          ),
+        ],
+      ),
+    );
+    return keep ?? true;
   }
 
   // Class session: edit its subject (whole term) in the "Sửa môn học" sheet.
