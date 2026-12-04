@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/di/repository_scope.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/widgets.dart';
 import 'biorhythm_page.dart';
 import 'today_data.dart';
 import 'today_format.dart';
@@ -112,25 +113,52 @@ class _TodayContent extends StatelessWidget {
               : displayName,
           onProfilePressed: onProfilePressed,
         ),
-        const SizedBox(height: AppSpacing.lg),
-        AlertnessScoreCard(
-          snapshot: alertnessSnapshotOf(overview),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const BiorhythmPage()),
+        const SizedBox(height: AppSpacing.md),
+        // How you are → what Recolly says about it → what today holds.
+        // Alertness and sleep side by side, same height and same order.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: AlertnessScoreCard(
+                  snapshot: alertnessSnapshotOf(
+                    overview,
+                    points: data.biorhythm?.points ?? const [],
+                  ),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const BiorhythmPage(),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: SleepDebtCard(
+                  totalDebtMinutes: overview.sleepDebt7dMinutes,
+                  nights: data.sleepDebt?.daily ?? const [],
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        SleepDebtCard(
-          totalDebtMinutes: overview.sleepDebt7dMinutes,
-          nights: data.sleepDebt?.daily ?? const [],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        const Text('Lịch hôm nay', style: AppTypography.subtitle),
-        const SizedBox(height: AppSpacing.md),
-        TodayTimeline(entries: TimelineEntry.forDay(overview)),
-        const SizedBox(height: AppSpacing.lg),
         QuoteCard(
           text: data.quote?.text ?? QuoteCard.fallbackText,
+          animal: switch (data.chronotype) {
+            final chronotype? => MascotAnimal.of(chronotype),
+            null => MascotAnimal.bear,
+          },
+          nudge: TodayFormat.motivationNudge(
+            level: switch (overview.now.alertnessScore) {
+              final score? => TodayFormat.alertnessLevel(score),
+              null => null,
+            },
+            asleep: overview.now.asleep,
+            debtMinutes: overview.sleepDebt7dMinutes,
+            now: overview.now.time,
+          ),
           onTap: () {
             AppSounds.playHooray();
             MotivationDialog.show(context);
@@ -138,6 +166,10 @@ class _TodayContent extends StatelessWidget {
             ConfettiBurst.show(context);
           },
         ),
+        const SizedBox(height: AppSpacing.lg),
+        Text('Lịch hôm nay', style: AppTypography.subtitle),
+        const SizedBox(height: AppSpacing.md),
+        TodayTimeline(entries: TimelineEntry.forDay(overview)),
       ],
     );
   }

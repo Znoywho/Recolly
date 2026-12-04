@@ -31,31 +31,26 @@ class TodaySkeleton extends StatelessWidget {
                 _Block(width: 48, height: 48, isRound: true),
               ],
             ),
-            SizedBox(height: AppSpacing.lg),
-            BrutalCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Block(width: 150, height: 12),
-                  SizedBox(height: AppSpacing.sm),
-                  _Block(width: 110, height: 36),
-                  SizedBox(height: AppSpacing.sm),
-                  _Block(height: 12),
-                  SizedBox(height: AppSpacing.sm),
-                  _Block(width: 150, height: 16),
-                ],
-              ),
+            SizedBox(height: AppSpacing.md),
+            // Alertness | sleep tiles (same shape: header, value, chart, lines)
+            Row(
+              children: [
+                Expanded(child: _TileBlock()),
+                SizedBox(width: AppSpacing.sm),
+                Expanded(child: _TileBlock()),
+              ],
             ),
             SizedBox(height: AppSpacing.md),
+            // Daily message
             BrutalCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Block(width: 100, height: 12),
+                  _Block(width: 140, height: 14),
                   SizedBox(height: AppSpacing.sm),
-                  _Block(width: 170, height: 36),
-                  SizedBox(height: AppSpacing.sm),
-                  _Block(width: 120, height: 12),
+                  _Block(height: 22),
+                  SizedBox(height: AppSpacing.xs),
+                  _Block(width: 200, height: 22),
                 ],
               ),
             ),
@@ -71,6 +66,29 @@ class TodaySkeleton extends StatelessWidget {
             _TimelineRowBlock(),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Placeholder of one metric tile: header, value, chart, two lines.
+class _TileBlock extends StatelessWidget {
+  const _TileBlock();
+
+  @override
+  Widget build(BuildContext context) {
+    return const BrutalCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Block(width: 80, height: 12),
+          SizedBox(height: AppSpacing.sm),
+          _Block(width: 90, height: 28),
+          SizedBox(height: AppSpacing.sm),
+          _Block(height: 44),
+          SizedBox(height: AppSpacing.sm),
+          _Block(height: 12),
+        ],
       ),
     );
   }
