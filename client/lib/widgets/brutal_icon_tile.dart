@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import 'brutal_icon_button.dart';
+import 'on_color.dart';
 
 class BrutalIconTile extends StatelessWidget {
   const BrutalIconTile({
@@ -37,7 +38,10 @@ class BrutalIconTile extends StatelessWidget {
             : AppRadii.inputAll,
         hasShadow: hasShadow,
       ),
-      child: Icon(icon, size: iconSize, color: AppColors.ink),
+      child: OnColor(
+        color: color,
+        child: Icon(icon, size: iconSize, color: AppColors.onColor(color)),
+      ),
     );
   }
 }

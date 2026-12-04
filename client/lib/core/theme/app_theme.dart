@@ -88,7 +88,7 @@ abstract final class AppTheme {
     foregroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
           ? AppColors.inkMuted
-          : AppColors.ink,
+          : AppColors.onColor(background),
     ),
     overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     elevation: const WidgetStatePropertyAll(0),
@@ -121,6 +121,11 @@ abstract final class AppTheme {
     return _build();
   }
 
+  static TextTheme get _textTheme => AppTypography.textTheme.apply(
+    bodyColor: AppColors.ink,
+    displayColor: AppColors.ink,
+  );
+
   static ThemeData _build() => ThemeData(
     useMaterial3: true,
     fontFamily: AppTypography.fontFamily,
@@ -129,8 +134,8 @@ abstract final class AppTheme {
     canvasColor: AppColors.cream,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
-    textTheme: AppTypography.textTheme,
-    primaryTextTheme: AppTypography.textTheme,
+    textTheme: _textTheme,
+    primaryTextTheme: _textTheme,
     iconTheme: IconThemeData(color: AppColors.ink),
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.cream,
@@ -138,7 +143,7 @@ abstract final class AppTheme {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: AppTypography.title,
+      titleTextStyle: AppTypography.title.copyWith(color: AppColors.ink),
       systemOverlayStyle: AppColors.palette.isDark
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
@@ -173,8 +178,8 @@ abstract final class AppTheme {
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: AppColors.white,
-      labelStyle: AppTypography.label,
-      floatingLabelStyle: AppTypography.label,
+      labelStyle: AppTypography.label.copyWith(color: AppColors.ink),
+      floatingLabelStyle: AppTypography.label.copyWith(color: AppColors.ink),
       hintStyle: AppTypography.caption,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -202,8 +207,8 @@ abstract final class AppTheme {
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.white,
       elevation: 0,
-      titleTextStyle: AppTypography.subtitle,
-      contentTextStyle: AppTypography.body,
+      titleTextStyle: AppTypography.subtitle.copyWith(color: AppColors.ink),
+      contentTextStyle: AppTypography.body.copyWith(color: AppColors.ink),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadii.cardAll,
         side: AppBorders.side,

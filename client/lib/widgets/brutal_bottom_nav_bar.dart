@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import 'on_color.dart';
 
 enum BrutalNavTab {
   today('Hôm nay', Icons.home_outlined),
@@ -101,20 +102,23 @@ class _NavItem extends StatelessWidget {
             hasBorder: isSelected,
             hasShadow: false,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(tab.icon, size: showLabel ? 22 : 26),
-              if (showLabel) ...[
-                const SizedBox(height: 2),
-                Text(
-                  tab.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.label.copyWith(fontSize: 11),
-                ),
+          child: OnColor(
+            color: isSelected ? AppColors.teal : AppColors.white,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(tab.icon, size: showLabel ? 22 : 26),
+                if (showLabel) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    tab.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.label.copyWith(fontSize: 11),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -150,7 +154,14 @@ class _AddButton extends StatelessWidget {
                 color: AppColors.yellow,
                 borderRadius: AppRadii.pillAll,
               ),
-              child: Icon(Icons.add, size: 32, color: AppColors.ink),
+              child: OnColor(
+                color: AppColors.yellow,
+                child: Icon(
+                  Icons.add,
+                  size: 32,
+                  color: AppColors.onColor(AppColors.yellow),
+                ),
+              ),
             ),
           ),
         ),

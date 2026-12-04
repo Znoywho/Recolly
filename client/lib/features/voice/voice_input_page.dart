@@ -469,7 +469,10 @@ class _VoiceInputPageState extends State<VoiceInputPage> {
                 color: color,
                 borderRadius: AppRadii.pillAll,
               ),
-              child: const Icon(Icons.mic_none, size: 52),
+              child: OnColor(
+                color: color,
+                child: const Icon(Icons.mic_none, size: 52),
+              ),
             ),
           ),
         ],

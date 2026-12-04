@@ -415,7 +415,12 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
                 borderRadius: const BorderRadius.all(Radius.circular(6)),
                 hasShadow: false,
               ),
-              child: on ? const Icon(Icons.check, size: 16) : null,
+              child: on
+                  ? OnColor(
+                      color: AppColors.teal,
+                      child: const Icon(Icons.check, size: 16),
+                    )
+                  : null,
             ),
             const SizedBox(width: AppSpacing.sm),
           ],
@@ -475,7 +480,7 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
         borderRadius: AppRadii.pillAll,
         hasShadow: false,
       ),
-      child: Text(text, style: AppTypography.label),
+      child: OnColor(color: color, child: Text(text, style: AppTypography.label)),
     );
   }
 }

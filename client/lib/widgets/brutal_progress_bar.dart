@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../core/theme/app_theme.dart';
+import 'on_color.dart';
 
 class BrutalProgressBar extends StatelessWidget {
   const BrutalProgressBar({
@@ -33,14 +34,17 @@ class BrutalProgressBar extends StatelessWidget {
         borderRadius: AppRadii.pillAll,
         hasShadow: false,
       ),
-      child: ClipRRect(
-        borderRadius: AppRadii.pillAll,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: value.clamp(0.0, 1.0),
-            heightFactor: 1,
-            child: ColoredBox(color: fillColor),
+      child: OnColor(
+        color: trackColor,
+        child: ClipRRect(
+          borderRadius: AppRadii.pillAll,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: value.clamp(0.0, 1.0),
+              heightFactor: 1,
+              child: ColoredBox(color: fillColor),
+            ),
           ),
         ),
       ),

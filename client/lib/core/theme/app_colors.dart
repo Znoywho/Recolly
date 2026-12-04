@@ -36,4 +36,10 @@ abstract final class AppColors {
   static Color get chartBar => _palette.chartBar;
   static Color get scrim => _palette.scrim;
   static Color get outline => _palette.outline;
+
+  /// Readable text/icon color on [background]: dark on light fills (accents,
+  /// light surfaces), light on dark fills (slate, dark-mode surfaces).
+  static Color onColor(Color background) => background.computeLuminance() > 0.3
+      ? AppPalette.onLight
+      : _palette.onDark;
 }

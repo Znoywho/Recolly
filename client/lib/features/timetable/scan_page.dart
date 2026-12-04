@@ -179,7 +179,7 @@ class _ScanPageState extends State<ScanPage> {
                 color: AppColors.coral,
                 borderRadius: AppRadii.pillAll,
               ),
-              child: const Icon(Icons.close, size: 48),
+              child: OnColor(color: AppColors.coral, child: const Icon(Icons.close, size: 48)),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(

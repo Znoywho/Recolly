@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../widgets/on_color.dart';
 
 // Figma: "Giao diện" 412:1173. Lets the user pick light, dark or system theme.
 class ThemePickerDialog extends StatelessWidget {
@@ -122,11 +123,14 @@ class _ThemeOption extends StatelessWidget {
             borderRadius: AppRadii.pillAll,
             hasShadow: isSelected,
           ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.body,
+          child: OnColor(
+            color: isSelected ? AppColors.green : AppColors.white,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.body,
+            ),
           ),
         ),
       ),
@@ -160,7 +164,10 @@ class _CloseButton extends StatelessWidget {
                 color: AppColors.coral,
                 borderRadius: AppRadii.pillAll,
               ),
-              child: Text('x', style: AppTypography.label),
+              child: OnColor(
+                color: AppColors.coral,
+                child: Text('x', style: AppTypography.label),
+              ),
             ),
           ),
         ),

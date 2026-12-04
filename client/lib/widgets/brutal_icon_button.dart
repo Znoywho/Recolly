@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import 'brutal_press_feedback.dart';
+import 'on_color.dart';
 
 enum BrutalButtonShape { circle, square }
 
@@ -43,7 +44,8 @@ class _BrutalIconButtonState extends State<BrutalIconButton>
   bool get isPressEnabled => widget.onPressed != null;
 
   Color get _foregroundColor =>
-      widget.iconColor ?? (isPressEnabled ? AppColors.ink : AppColors.inkMuted);
+      widget.iconColor ??
+      (isPressEnabled ? AppColors.onColor(widget.color) : AppColors.inkMuted);
 
   @override
   Widget build(BuildContext context) {
@@ -71,11 +73,14 @@ class _BrutalIconButtonState extends State<BrutalIconButton>
               hasShadow: isPressEnabled && !isPressed && widget.hasShadow,
               hasBorder: widget.hasBorder,
             ),
-            child: Center(
-              child: Icon(
-                widget.icon,
-                size: widget.iconSize,
-                color: _foregroundColor,
+            child: OnColor(
+              color: isPressEnabled ? widget.color : AppColors.disabled,
+              child: Center(
+                child: Icon(
+                  widget.icon,
+                  size: widget.iconSize,
+                  color: _foregroundColor,
+                ),
               ),
             ),
           ),

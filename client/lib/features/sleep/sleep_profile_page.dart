@@ -501,10 +501,13 @@ class _ChoiceRow<T> extends StatelessWidget {
                   borderRadius: AppRadii.pillAll,
                   hasShadow: value == selected,
                 ),
-                child: Text(
-                  labelOf(value),
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body,
+                child: OnColor(
+                  color: value == selected ? AppColors.green : AppColors.white,
+                  child: Text(
+                    labelOf(value),
+                    textAlign: TextAlign.center,
+                    style: AppTypography.body,
+                  ),
                 ),
               ),
             ),

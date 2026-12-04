@@ -227,7 +227,10 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
                     color: AppColors.yellow,
                     borderRadius: AppRadii.pillAll,
                   ),
-                  child: const Icon(Icons.edit_outlined, size: 20),
+                  child: OnColor(
+                    color: AppColors.yellow,
+                    child: const Icon(Icons.edit_outlined, size: 20),
+                  ),
                 ),
               ],
             ),

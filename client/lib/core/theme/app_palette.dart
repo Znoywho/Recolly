@@ -22,6 +22,7 @@ class AppPalette {
     required this.chartBar,
     required this.scrim,
     required this.outline,
+    required this.onDark,
   });
 
   final Brightness brightness;
@@ -55,6 +56,12 @@ class AppPalette {
   /// dark warm brown in dark mode so outlines stay soft on dark surfaces.
   final Color outline;
 
+  /// Text and icons on dark fills (slate, and dark-mode surfaces).
+  final Color onDark;
+
+  /// Text and icons on light fills: accents and light-mode surfaces.
+  static const Color onLight = Color(0xFF111111);
+
   bool get isDark => brightness == Brightness.dark;
 
   static const AppPalette light = AppPalette(
@@ -76,26 +83,30 @@ class AppPalette {
     chartBar: Color(0xFFE88B73),
     scrim: Color(0xFF111111),
     outline: Color(0xFF111111),
+    onDark: Color(0xFFFFFFFF),
   );
 
+  /// Dark slate surfaces; accents keep their light-mode colors so text on
+  /// them stays dark.
   static const AppPalette dark = AppPalette(
     brightness: Brightness.dark,
-    cream: Color(0xFF1B2B2C),
-    teal: Color(0xFF6BA3A3),
-    green: Color(0xFF8AB858),
-    coral: Color(0xFFD9655B),
-    yellow: Color(0xFFDFBA3B),
-    white: Color(0xFF253A3B),
-    ink: Color(0xFFF5F2EB),
-    inkMuted: Color(0xFFA8A49C),
-    slate: Color(0xFF6E92A0),
-    deepSlate: Color(0xFF2B3B41),
-    disabled: Color(0xFF34494A),
-    skeleton: Color(0xFF2B4041),
-    danger: Color(0xFFFF4D4D),
-    lightSlate: Color(0xFF474D5C),
-    chartBar: Color(0xFFD6735A),
-    scrim: Color(0xFF0B1414),
-    outline: Color(0xFF5C4535),
+    cream: Color(0xFF1D2329),
+    teal: Color(0xFF9CC5C5),
+    green: Color(0xFFB0D980),
+    coral: Color(0xFFF0847A),
+    yellow: Color(0xFFF4D35E),
+    white: Color(0xFF283339),
+    ink: Color(0xFFE6E4DF),
+    inkMuted: Color(0xFF9AA3A6),
+    slate: Color(0xFF4E6A75),
+    deepSlate: Color(0xFF435C65),
+    disabled: Color(0xFF3A464C),
+    skeleton: Color(0xFF303B42),
+    danger: Color(0xFFD92D2D),
+    lightSlate: Color(0xFF455C64),
+    chartBar: Color(0xFFE88B73),
+    scrim: Color(0xFF000000),
+    outline: Color(0xFF0C1216),
+    onDark: Color(0xFFE6E4DF),
   );
 }

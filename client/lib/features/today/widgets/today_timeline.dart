@@ -17,11 +17,14 @@ class TimelineEntry {
 
   factory TimelineEntry.fromEvent(CalendarEvent event) {
     final (color, foreground) = switch (event.kind) {
-      EventKind.study => (AppColors.green, AppColors.ink),
-      EventKind.rest => (AppColors.teal, AppColors.ink),
-      EventKind.bedtime => (AppColors.slate, AppColors.white),
+      EventKind.study => (AppColors.green, AppColors.onColor(AppColors.green)),
+      EventKind.rest => (AppColors.teal, AppColors.onColor(AppColors.teal)),
+      EventKind.bedtime => (
+        AppColors.slate,
+        AppColors.onColor(AppColors.slate),
+      ),
       EventKind.classSession ||
-      EventKind.other => (AppColors.white, AppColors.ink),
+      EventKind.other => (AppColors.white, AppColors.onColor(AppColors.white)),
     };
     return TimelineEntry(
       time: event.startAt,
@@ -44,8 +47,8 @@ class TimelineEntry {
   final Color color;
   final Color? _foregroundColor;
 
-  /// Defaults to [AppColors.ink].
-  Color get foregroundColor => _foregroundColor ?? AppColors.ink;
+  /// Defaults to a color that reads well on [color].
+  Color get foregroundColor => _foregroundColor ?? AppColors.onColor(color);
 
   final String? badge;
   final bool isDeadline;
@@ -197,29 +200,34 @@ class _EntryPill extends StatelessWidget {
         color: entry.color,
         borderRadius: AppRadii.inputAll,
       ),
-      child: Row(
-        children: [
-          if (entry.color == AppColors.slate) ...[
-            Icon(
-              Icons.bedtime_outlined,
-              size: 16,
-              color: entry.foregroundColor,
+      child: OnColor(
+        color: entry.color,
+        child: Row(
+          children: [
+            if (entry.color == AppColors.slate) ...[
+              Icon(
+                Icons.bedtime_outlined,
+                size: 16,
+                color: entry.foregroundColor,
+              ),
+              const SizedBox(width: AppSpacing.xxs),
+            ],
+            Expanded(
+              child: Text(
+                entry.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.body.copyWith(
+                  color: entry.foregroundColor,
+                ),
+              ),
             ),
-            const SizedBox(width: AppSpacing.xxs),
+            if (badge != null) ...[
+              const SizedBox(width: AppSpacing.xs),
+              BrutalBadge(label: badge, color: AppColors.white),
+            ],
           ],
-          Expanded(
-            child: Text(
-              entry.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.body.copyWith(color: entry.foregroundColor),
-            ),
-          ),
-          if (badge != null) ...[
-            const SizedBox(width: AppSpacing.xs),
-            BrutalBadge(label: badge, color: AppColors.white),
-          ],
-        ],
+        ),
       ),
     );
   }

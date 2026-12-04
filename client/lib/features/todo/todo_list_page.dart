@@ -257,7 +257,7 @@ class _TodoListPageState extends State<TodoListPage> {
                 color: AppColors.coral,
                 hasShadow: false,
               ),
-              child: Icon(Icons.delete, color: AppColors.ink),
+              child: OnColor(color: AppColors.coral, child: Icon(Icons.delete, color: AppColors.ink)),
             ),
             child: TodoTile(
               todo: todo,
@@ -339,7 +339,12 @@ class TodoTile extends StatelessWidget {
                     borderRadius: const BorderRadius.all(Radius.circular(6)),
                     hasShadow: false,
                   ),
-                  child: done ? const Icon(Icons.check, size: 16) : null,
+                  child: done
+                      ? OnColor(
+                          color: AppColors.green,
+                          child: const Icon(Icons.check, size: 16),
+                        )
+                      : null,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -424,12 +429,12 @@ class TodoChip extends StatelessWidget {
           color: selected ? selectedColor : AppColors.white,
           borderRadius: AppRadii.pillAll,
         ),
-        child: Text(
+        child: OnColor(color: selected ? selectedColor : AppColors.white, child: Text(
           label,
           style: AppTypography.label.copyWith(
             fontWeight: AppTypography.semiBold,
           ),
-        ),
+        )),
       ),
     );
   }
@@ -453,10 +458,10 @@ class TodoTag extends StatelessWidget {
         borderRadius: AppRadii.pillAll,
         hasShadow: false,
       ),
-      child: Text(
+      child: OnColor(color: color, child: Text(
         label,
         style: AppTypography.label.copyWith(fontWeight: AppTypography.semiBold),
-      ),
+      )),
     );
   }
 }

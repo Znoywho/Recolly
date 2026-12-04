@@ -362,7 +362,10 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
         color: color,
         borderRadius: AppRadii.pillAll,
       ),
-      child: Text(text, style: AppTypography.label),
+      child: OnColor(
+        color: color,
+        child: Text(text, style: AppTypography.label),
+      ),
     );
   }
 }

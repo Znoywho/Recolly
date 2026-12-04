@@ -114,15 +114,18 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
                     width: 76,
                     height: 76,
                     decoration: AppTheme.brutalBox(color: AppColors.teal),
-                    child: uploading
-                        ? Padding(
-                            padding: EdgeInsets.all(22),
-                            child: CircularProgressIndicator(
-                              color: AppColors.ink,
-                              strokeWidth: 3,
-                            ),
-                          )
-                        : const Icon(Icons.photo_camera_outlined, size: 34),
+                    child: OnColor(
+                      color: AppColors.teal,
+                      child: uploading
+                          ? Padding(
+                              padding: EdgeInsets.all(22),
+                              child: CircularProgressIndicator(
+                                color: AppColors.ink,
+                                strokeWidth: 3,
+                              ),
+                            )
+                          : const Icon(Icons.photo_camera_outlined, size: 34),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(

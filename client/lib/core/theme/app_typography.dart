@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
+// Text styles leave the color unset (except caption) so text takes the
+// color of its surface: ink on pages and cards, dark on accent fills (see
+// OnColor and AppColors.onColor).
+
 abstract final class AppTypography {
   static const String fontFamily = 'Be Vietnam Pro';
 
@@ -15,7 +19,6 @@ abstract final class AppTypography {
     height: 1.1,
     fontWeight: extraBold,
     letterSpacing: -1,
-    color: AppColors.ink,
   );
   static TextStyle get title => TextStyle(
     fontFamily: fontFamily,
@@ -23,28 +26,24 @@ abstract final class AppTypography {
     height: 1.2,
     fontWeight: extraBold,
     letterSpacing: -0.5,
-    color: AppColors.ink,
   );
   static TextStyle get subtitle => TextStyle(
     fontFamily: fontFamily,
     fontSize: 18,
     height: 1.3,
     fontWeight: extraBold,
-    color: AppColors.ink,
   );
   static TextStyle get body => TextStyle(
     fontFamily: fontFamily,
     fontSize: 15,
     height: 1.45,
     fontWeight: regular,
-    color: AppColors.ink,
   );
   static TextStyle get label => TextStyle(
     fontFamily: fontFamily,
     fontSize: 13,
     height: 1.3,
     fontWeight: semiBold,
-    color: AppColors.ink,
   );
   static TextStyle get caption => TextStyle(
     fontFamily: fontFamily,
@@ -58,7 +57,6 @@ abstract final class AppTypography {
     fontSize: 15,
     height: 1.2,
     fontWeight: extraBold,
-    color: AppColors.ink,
   );
 
   static TextTheme get textTheme => TextTheme(

@@ -200,7 +200,6 @@ class _ReadyContent extends StatelessWidget {
                 label: 'Đang ngủ',
                 icon: Icons.bedtime_rounded,
                 color: AppColors.slate,
-                foregroundColor: AppColors.white,
               ),
           ],
         ),

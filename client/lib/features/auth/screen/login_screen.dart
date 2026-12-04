@@ -47,7 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return AuthSheetLayout(
       backgroundColor: AppColors.yellow,
-      foregroundColor: AppColors.ink,
+      foregroundColor: AppColors.onColor(AppColors.yellow),
       headline: 'Recolly vẫn đang đợi bạn nè!!!',
       sheetChildren: [
         BrutalButton(
