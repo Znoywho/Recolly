@@ -320,7 +320,11 @@ def _push_event(db: Session, google: GoogleClient, token: str, conn: CalendarCon
         except GoogleError as exc:
             logger.warning("Delete of Google event %s failed: %s", saved["id"], exc)
         return
-    if current != event_fields(event):
+    # Occurrences skipped (edited or deleted alone) meanwhile change the EXDATEs, not the fields
+    pushed_skips = {e.original_start for e in event.exceptions}
+    committed_skips = set(db.scalars(select(EventException.original_start)
+                                     .where(EventException.event_id == event.id)))
+    if current != event_fields(event) or committed_skips != pushed_skips:
         # Google has the version this sync read (still in `event`): make it the base and keep the
         # newer edit pending, so the next push sends it without a false conflict.
         event.google_event_id, event.google_etag = saved["id"], saved.get("etag")

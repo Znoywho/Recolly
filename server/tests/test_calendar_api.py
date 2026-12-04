@@ -374,3 +374,25 @@ def test_an_occurrence_edited_alone_is_excluded_from_the_series_on_google(client
     assert "EXDATE;TZID=Asia/Ho_Chi_Minh:20261109T190000" in rule["recurrence"]
     [alone] = [e for e in on_google if not e.get("recurrence")]
     assert alone["start"]["dateTime"] == "2026-11-10T20:00:00+07:00"
+
+
+def test_an_occurrence_deleted_while_the_series_is_pushed_still_reaches_google(client, connected, google,
+                                                                               monkeypatch):
+    series = create_event(client, connected, title="Họp CLB", rrule="FREQ=WEEKLY;BYDAY=MO;UNTIL=20261130")
+    items = client.get(f"{API}/events", params=NOVEMBER, headers=connected).json()["items"]
+    insert = google.insert_event
+
+    def insert_while_the_user_deletes_one(*args, **kwargs):
+        saved = insert(*args, **kwargs)  # Google has the series without any EXDATE
+        client.delete(f"{API}/events/{series['id']}", headers=connected,
+                      params={"occurrence_start": items[1]["occurrence_start"]})
+        return saved
+
+    monkeypatch.setattr(google, "insert_event", insert_while_the_user_deletes_one)
+    push_only_sync(client, connected, google)
+    assert get_event(client, connected, series)["sync_status"] == "pending"  # not marked synced
+
+    monkeypatch.setattr(google, "insert_event", insert)
+    sync(client, connected)
+    [rule] = google.events()
+    assert "EXDATE;TZID=Asia/Ho_Chi_Minh:20261109T190000" in rule["recurrence"]
