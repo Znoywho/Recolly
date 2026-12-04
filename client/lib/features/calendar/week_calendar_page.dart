@@ -16,7 +16,6 @@ const int firstHour = 0;
 const int lastHour = 24;
 const double hourHeight = 27;
 const double hourLabelWidth = 40;
-const double goldenLaneWidth = 85;
 const double minBlockHeight = 46;
 const Color skeletonColor = Color(0xFFE4DFD2);
 
@@ -52,7 +51,8 @@ const weekdayLongNames = [
   'Chủ Nhật',
 ];
 
-// One block on the timeline (event or todo deadline).
+// One block on the timeline: an event, a suggested block, or a todo deadline
+// (a point in time, drawn as a marker line instead of a block).
 class CalendarBlock {
   CalendarBlock({
     required this.title,
@@ -219,7 +219,11 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
           textColor: e.kind == EventKind.bedtime
               ? AppColors.white
               : AppColors.ink,
-          icon: e.kind == EventKind.bedtime ? Icons.nightlight_round : null,
+          icon: e.kind == EventKind.bedtime
+              ? Icons.nightlight_round
+              : inGoldenHours(e.startAt.toLocal(), e.endAt.toLocal())
+              ? Icons.bolt
+              : null,
           fullWidth: e.kind == EventKind.bedtime,
           event: e,
         ),
@@ -231,7 +235,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
       blocks.add(
         CalendarBlock(
           title: 'Hạn: ${t.title}',
-          start: due.subtract(const Duration(hours: 1)),
+          start: due,
           end: due,
           color: AppColors.coral,
           todo: t,
@@ -286,7 +290,8 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
       groupEnd = null;
     }
 
-    for (final b in blocks.where((b) => !b.fullWidth)) {
+    // Deadlines are marker lines, so they never take a column from an event
+    for (final b in blocks.where((b) => !b.fullWidth && b.todo == null)) {
       if (groupEnd != null && !b.start.isBefore(groupEnd!)) closeGroup();
       var col = colEnds.indexWhere((end) => !b.start.isBefore(end));
       if (col == -1) {
@@ -314,6 +319,11 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   static String two(int n) => n.toString().padLeft(2, '0');
 
   static String hhmm(DateTime d) => '${two(d.hour)}:${two(d.minute)}';
+
+  // True when [start, end) overlaps one of today's golden-hour windows
+  bool inGoldenHours(DateTime start, DateTime end) => goldenHours.any(
+    (w) => w.start.toLocal().isBefore(end) && w.end.toLocal().isAfter(start),
+  );
 
   static String shortHour(DateTime d) =>
       d.minute == 0 ? '${d.hour}h' : '${d.hour}h${two(d.minute)}';
@@ -474,10 +484,11 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
           children: [
             Text(block.title, style: AppTypography.subtitle),
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              '${hhmm(block.start)} - ${hhmm(block.end)}',
-              style: AppTypography.label,
-            ),
+            if (block.todo == null)
+              Text(
+                '${hhmm(block.start)} - ${hhmm(block.end)}',
+                style: AppTypography.label,
+              ),
             if (e?.location != null) ...[
               const SizedBox(height: AppSpacing.xs),
               Text('Phòng: ${e!.location}', style: AppTypography.body),
@@ -683,12 +694,26 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final laneWidth = width - hourLabelWidth - 4 - goldenLaneWidth - 8;
+        final laneWidth = width - hourLabelWidth - 14;
+        final items = blocks.where((b) => b.todo == null).toList();
+        final deadlines = blocks.where((b) => b.todo != null).toList();
         return SizedBox(
           height: height + AppSpacing.md,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
+              // Golden hours: a band across the whole row, behind the events,
+              // so it reads as "this time of day is golden" under anything
+              for (final w in goldenHours)
+                if (blocks.isNotEmpty &&
+                    sameDay(w.start.toLocal(), selectedDay))
+                  Positioned(
+                    top: topOf(w.start.toLocal()),
+                    left: 0,
+                    right: 0,
+                    height: topOf(w.end.toLocal()) - topOf(w.start.toLocal()),
+                    child: goldenBand(w),
+                  ),
               // Hour lines + labels (0h–23h; the closing midnight line has no label)
               for (var h = firstHour; h <= lastHour; h++)
                 Positioned(
@@ -735,45 +760,9 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                     height: (slot.$2 - slot.$1) * hourHeight - 4,
                     child: skeleton(),
                   ),
-                Positioned(
-                  top: (9 - firstHour) * hourHeight,
-                  right: 0,
-                  width: goldenLaneWidth,
-                  height: 2.5 * hourHeight,
-                  child: skeleton(),
-                ),
               ],
-              // Golden hours lane (right side), hidden when the day is empty
-              for (final w in goldenHours)
-                if (blocks.isNotEmpty &&
-                    sameDay(w.start.toLocal(), selectedDay))
-                  Positioned(
-                    top: blockTop(w.start.toLocal(), w.end.toLocal()),
-                    right: 0,
-                    width: goldenLaneWidth,
-                    height: blockHeight(w.start.toLocal(), w.end.toLocal()),
-                    child: BrutalCard(
-                      color: AppColors.yellow,
-                      borderStyle: BrutalBorderStyle.dashed,
-                      padding: const EdgeInsets.all(AppSpacing.xxs),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('Giờ vàng', style: AppTypography.label),
-                            Text(
-                              '${shortHour(w.start.toLocal())}–'
-                              '${shortHour(w.end.toLocal())}',
-                              style: AppTypography.label,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              // Events and deadlines
-              for (final b in blocks)
+              // Events and suggested blocks
+              for (final b in items)
                 Positioned(
                   top: blockTop(b.start, b.end),
                   left: hourLabelWidth + 4 + b.col * laneWidth / b.cols,
@@ -786,6 +775,25 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                     child: eventBlock(b),
                   ),
                 ),
+              // Deadlines: a line at the due time + a chip that opens the todo.
+              // shortcut: two deadlines at the same minute overlap; fine until it happens.
+              for (final d in deadlines) ...[
+                Positioned(
+                  top: topOf(d.start) - 1,
+                  left: hourLabelWidth,
+                  right: 0,
+                  height: 2,
+                  child: const ColoredBox(color: AppColors.danger),
+                ),
+                Positioned(
+                  top: (topOf(d.start) - 24).clamp(0.0, height),
+                  right: 0,
+                  child: GestureDetector(
+                    onTap: () => showBlock(d),
+                    child: deadlineChip(d, laneWidth * 0.75),
+                  ),
+                ),
+              ],
               if (!loading && blocks.isEmpty)
                 Positioned(
                   top: 60,
@@ -945,6 +953,57 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   double blockHeight(DateTime start, DateTime end) {
     final h = topOf(end) - topOf(start) - 4;
     return h < minBlockHeight ? minBlockHeight : h;
+  }
+
+  // Translucent yellow band with ink edges; label in its top-right corner
+  Widget goldenBand(BiorhythmWindow w) {
+    return IgnorePointer(
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.yellow.withValues(alpha: 0.45),
+          border: Border.symmetric(
+            horizontal: BorderSide(
+              color: AppColors.ink.withValues(alpha: 0.6),
+              width: 1.5,
+            ),
+          ),
+        ),
+        alignment: Alignment.topRight,
+        padding: const EdgeInsets.only(top: 2, right: 6),
+        child: Text(
+          '⚡ Giờ vàng ${shortHour(w.start.toLocal())}–'
+          '${shortHour(w.end.toLocal())}',
+          style: AppTypography.label.copyWith(fontSize: 11),
+        ),
+      ),
+    );
+  }
+
+  Widget deadlineChip(CalendarBlock d, double maxWidth) {
+    return Container(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: AppTheme.brutalBox(
+        color: AppColors.coral,
+        borderRadius: AppRadii.pillAll,
+        hasShadow: false,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.flag, size: 14, color: AppColors.ink),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              '${d.title} · ${hhmm(d.start)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.label.copyWith(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget eventBlock(CalendarBlock b) {
