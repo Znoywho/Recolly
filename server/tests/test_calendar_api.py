@@ -559,3 +559,18 @@ def test_two_way_edit_while_patching_then_a_google_edit_merges_cleanly(client, c
     assert sync(client, connected)["conflicts"] == 0
     [item] = google.events()
     assert (item["summary"], item["location"]) == ("Họp lớp 2", "Phòng C2.01")
+
+
+def test_an_event_deleted_while_its_first_push_is_in_flight_leaves_nothing_on_google(client, connected, google,
+                                                                                      monkeypatch):
+    event = create_event(client, connected)
+    insert = google.insert_event
+
+    def insert_while_the_user_deletes(*args, **kwargs):
+        saved = insert(*args, **kwargs)
+        client.delete(f"{API}/events/{event['id']}", headers=connected)  # knows no Google copy yet
+        return saved
+
+    monkeypatch.setattr(google, "insert_event", insert_while_the_user_deletes)
+    push_only_sync(client, connected, google)
+    assert google.events() == []
