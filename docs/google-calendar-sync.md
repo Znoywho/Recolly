@@ -131,7 +131,7 @@ Khi demo: để OAuth consent screen ở chế độ **Testing** và thêm Gmail
 
 ### 6.4 Xung đột (R45)
 
-- Chỉ xảy ra với sự kiện trong **lịch "Recolly"** khi bật `two_way_sync`. Lịch chính chỉ đọc nên không bao giờ xung đột.
+- Chỉ xảy ra với sự kiện trong **lịch "Recolly"** khi bật hai chiều (nay là `sync_mode = two_way`). Lịch chính chỉ đọc nên không bao giờ xung đột.
 - Xung đột = local còn thay đổi chưa đẩy (`pending`) **và** `etag` bên Google đã khác lần đồng bộ trước.
 - Khi đó tạo `SyncConflict`, đặt `sync_status = conflict`, gửi push `sync_conflict`. Người dùng chọn giữ bản nào qua G3 → G4.
 
@@ -161,6 +161,14 @@ Khi demo: để OAuth consent screen ở chế độ **Testing** và thêm Gmail
 
 ## 8. Dữ liệu cần lưu (server)
 
+> ⚠ **Đề xuất ban đầu, không phải schema thật.** Đừng viết query theo mục này; nguồn đúng là `server/app/models/`.
+> Schema đang chạy (2026-11-28):
+> - `calendar_connections`: `user_id`, `google_email`, `calendar_id`, `sync_mode`, `conflict_policy`, `refresh_token_encrypted`,
+>   `sync_token`, `last_synced_at`, `channel_id`, `channel_resource_id`, `channel_expires_at` (không có `two_way_sync`).
+> - `events`: `google_event_id`, `google_etag`, `sync_status`, `last_synced_at`, `synced_snapshot`.
+> - `sync_conflicts`: gắn với event qua `event_id` (không có `user_id`, join `events` để lọc theo user).
+> - `calendar_deletions` (thay `sync_queue`), `event_exceptions`. Không có `calendar_sync_states`, `sync_queue`.
+
 **`calendar_connections`** (1 dòng / user): `google_email`, `refresh_token_encrypted`, `scopes`, `recolly_calendar_id`, `two_way_sync`, `import_status`, `last_synced_at`.
 
 **`calendar_sync_states`** (1 dòng / lịch được đồng bộ): `calendar_id`, `role` (`primary_readonly` | `recolly`), `sync_token`, `channel_id`, `channel_resource_id`, `channel_token`, `channel_expiration`.
@@ -176,7 +184,7 @@ Phải là bảng riêng vì khi xóa sự kiện thì dòng trong `events` đã
 - **G1 `CalendarStatus`:** thêm `import_status` (`importing` | `done` | `error`) và `recolly_calendar_id`.
 - **`Event`:** thêm `read_only` (`true` với sự kiện từ lịch chính, E4/E5 trả `403`) và `calendar_id`.
 - **E2 / D2:** cho phép gửi kèm `id` (UUID v4 do client sinh); gửi lại cùng `id` thì trả bản đã có, không tạo trùng.
-- **G8:** bỏ đổi `calendar_id` tùy ý vì app luôn ghi vào lịch "Recolly"; giữ `two_way_sync`.
+- **G8:** bỏ đổi `calendar_id` tùy ý vì app luôn ghi vào lịch "Recolly"; giữ `two_way_sync` (nay deprecated, thay bằng `sync_mode`).
 
 ## 10. Môi trường dev
 
