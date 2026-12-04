@@ -100,7 +100,8 @@ info:
     are G3/G4 (conflicts) and G5 (webhook). Connecting no longer pushes events made before it: the app
     calls the new **G9** `POST /calendar/sync/check` and pushes what the user picks with G2
     `event_ids`. `two_way_sync`, `conflict_policy`, `conflict_count`, `SyncResult.pulled/conflicts`
-    stay in responses but are deprecated (always false / 0).
+    stay in responses for compatibility: `two_way_sync` is always false, the counts are always 0,
+    and `conflict_policy` may retain a stored value but has no effect.
   contact:
     name: Backend — Member 1 (Lê Thiên Hạo)
   license:
@@ -132,7 +133,7 @@ tags:
   - name: Biorhythm
     description: Process S/C curves, predicted KSS, golden hours and the personal model.
   - name: OCR
-    description: Timetable photo → subjects (Vintern, async jobs).
+    description: Timetable photo → subjects (Gemini by default; Vintern is also supported, async jobs).
   - name: Timetable
     description: Weekly class slots; each creates a recurring class event.
   - name: Events
@@ -721,7 +722,7 @@ paths:
       tags: [OCR]
       operationId: uploadTimetableImage
       summary: T1 · Upload a timetable photo
-      description: OCR (Vintern) runs asynchronously. Poll T2 about every 2 s.
+      description: Timetable OCR runs asynchronously. Poll T2 about every 2 s.
       x-task-ids: [R09]
       requestBody:
         required: true
@@ -1232,8 +1233,10 @@ paths:
       operationId: connectCalendar
       summary: G6 · Connect (or re-grant) Google Calendar
       description: |
-        For users who skipped the Calendar scope at sign-in. Flutter requests the
-        `calendar.events` (+ `calendar.app.created`) scopes again and sends the new `server_auth_code`.
+        For users who skipped the Calendar scope at sign-in. Flutter requests `calendar.events` again and
+        sends the new `server_auth_code`. The client may also request `calendar.app.created`; if granted,
+        the server can create a Recolly calendar. The current client does not request that extra scope,
+        so a new connection normally targets `primary`.
         A new link starts in `sync_mode = push` and writes to a new "Recolly" calendar when
         `calendar.app.created` was granted (else `primary`). Events made before connecting stay
         `not_synced`: the app shows them with G9 and pushes the ones the user picks (G2 `event_ids`).
@@ -3037,6 +3040,7 @@ components:
           description: |
             `deadline`: 24 h and 2 h before (settings). `event_start`: 15 min before a study block or a
             todo's fixed slot of an open todo (on/off with the deadline reminders); `ref_id` = the todo.
+            `sync_conflict` remains for compatibility but is not emitted by current one-way Calendar sync.
         title: { type: string }
         body: { type: string }
         deep_link: { type: string, examples: ['recolly://kss', 'recolly://todos/<id>', 'recolly://sleep-logs/<id>'] }

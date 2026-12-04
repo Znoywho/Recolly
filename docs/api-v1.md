@@ -1,11 +1,11 @@
-# Recolly API v1 — Draft 2
+# Recolly API v1 — Draft 4
 
 > Status: **DRAFT** — needs review by the whole team before freezing (R01).
 > Owner: Backend (Member 1). Consumers: Flutter (Members 2, 3).
 >
 > **Source of truth: [`openapi.yaml`](openapi.yaml)** (OpenAPI 3.1, every field, type and error code).
 > This page is the overview. Preview it with `npx @redocly/cli preview-docs docs/openapi.yaml`
-> or paste it into <https://editor.swagger.io>. Changes since draft 1: see [§5](#5-changes-since-draft-1).
+> or paste it into <https://editor.swagger.io>. Calendar changes in Draft 4: see [§5](#5-calendar-changes-in-draft-4).
 
 ## 1. Conventions
 
@@ -125,11 +125,9 @@ Full list of `code` values: `info.description` in `openapi.yaml`.
 | G1 | GET | `/calendar/status` | Connection + last sync info | R32, R46 |
 | G6 | POST | `/calendar/connection` | **New.** Connect / re-grant Calendar scope | R30, R32 |
 | G7 | DELETE | `/calendar/connection` | **New.** Disconnect Google Calendar | R32 |
-| G8 | PATCH | `/calendar/settings` | Change `calendar_id` / `sync_mode` / `conflict_policy` | R32, R46 |
-| G2 | POST | `/calendar/sync` | Push pending events (and pull when two-way) | R30, R31 |
-| G3 | GET | `/calendar/conflicts` | List sync conflicts | R45 |
-| G4 | POST | `/calendar/conflicts/{id}/resolve` | Keep local or keep Google version | R45 |
-| G5 | POST | `/calendar/webhook` | Google push notification (Public, verified by channel token) | R45 |
+| G8 | PATCH | `/calendar/settings` | Change target `calendar_id` or `sync_mode` | R32, R46 |
+| G2 | POST | `/calendar/sync` | Push pending events or selected event IDs | R30, R31 |
+| G9 | POST | `/calendar/sync/check` | Preview events to push and Google busy-time clashes | R30, R33 |
 | **Reminders & motivation** |
 | R1 | GET | `/reminder-settings` | Get reminder settings | R38, R39 |
 | R2 | PUT | `/reminder-settings` | Update reminder settings | R38, R39 |
@@ -507,7 +505,8 @@ Saving subjects also creates recurring events (`source = "ocr"` or `"manual"`) s
 }
 ```
 
-- **E1 `GET /events?from=&to=&kind=&source=`**: `from` and `to` (date-time) are required, max range 62 days. Recurring events are expanded into instances, and each instance has the series `id` plus `occurrence_start`. Edits and deletes act on the whole series.
+- **E1 `GET /events?from=&to=&kind=&source=`**: `from` and `to` (date-time) are required, max range 62 days. Recurring events are expanded into instances, and each instance has the series `id` plus `occurrence_start`.
+- E4 edits the whole series by default. To edit one occurrence, include its unchanged `occurrence_start` in the request body. E5 deletes the whole series by default; pass `occurrence_start` as a query parameter to delete one occurrence. A one-occurrence edit creates an exception and a standalone event for the moved occurrence.
 - E2 / E4 writable fields: `title`, `description`, `location`, `start_at`, `end_at`, `all_day`, `rrule`, `kind`, `todo_id`.
 - `kind` (for calendar colours): `class` (from the timetable), `study` / `rest` / `bedtime` (from the scheduler), `other`.
 - If an edited event was already synced, `sync_status` becomes `pending`; it is pushed to Google automatically
@@ -528,8 +527,7 @@ Saving subjects also creates recurring events (`source = "ocr"` or `"manual"`) s
   CP-SAT study/rest blocks under the saved event are moved automatically (`rescheduled`). Fixed things
   (classes, manual events, a todo's fixed slot, Google busy times) are only listed in `clashes`; the app asks
   the user to keep both, move or drop. All-day events never clash; a recurring event is checked over 14 days.
-- An occurrence moved or cancelled on Google (two-way) disappears from its series in E1; a moved one comes back
-  as its own event at the new time.
+- A single-occurrence deletion is stored as an exception in the series; when pushed, Google receives the recurrence exclusion (EXDATE).
 
 ### Todos
 
@@ -693,54 +691,50 @@ Flutter polls **V2 `GET /voice/jobs/{id}`** (about every 5 s while the screen is
 {
   "connected": true,
   "google_email": "student@gmail.com",
-  "calendar_id": "recolly@group.calendar.google.com",
-  "sync_mode": "two_way",
+  "calendar_id": "primary",
+  "sync_mode": "push",
   "conflict_policy": "ask",
-  "two_way_sync": true,
+  "two_way_sync": false,
   "last_synced_at": "2026-10-19T08:00:00+07:00",
   "pending_count": 2,
   "conflict_count": 0
 }
 ```
 
-- `sync_mode`: `off` (paused; changes wait as `pending`) · `push` (app → Google, **default**) · `two_way` (also
-  pull edits made on the target calendar). `two_way_sync` is **deprecated** (= `sync_mode == two_way`).
-- `conflict_policy`: when the app and Google changed the **same field** of one event: `ask` (default, G3 conflict),
-  `google`, `local`, `latest`. Changes to different fields are always merged without a conflict.
-- `calendar_id`: a new link writes to its own "Recolly" calendar when the user granted
-  `https://www.googleapis.com/auth/calendar.app.created`, else to `primary`.
+`sync_mode` is `off` (pause pushes; keep changes pending) or `push` (app → Google, default). `two_way` is rejected.
+`two_way_sync` is retained for compatibility and always `false`. `conflict_policy` is retained but has no effect;
+`conflict_count` is always `0`.
 
-**G6 `POST /calendar/connection`** — body `{ "server_auth_code": "..." }` (re-requested with the
-`calendar.events` + `calendar.app.created` scopes) → `200` status object; starts in `push` and pushes existing events.
-**G7 `DELETE /calendar/connection`** → `204`; also deletes the "Recolly" calendar the app created.
-**G8 `PATCH /calendar/settings`** — body e.g. `{ "sync_mode": "two_way", "conflict_policy": "ask" }` → `200` status object.
-`{ "two_way_sync": true }` still works (deprecated).
+**G6 `POST /calendar/connection`** — body `{ "server_auth_code": "..." }` → `200` status object. A new connection starts in `push`.
+The current client requests `calendar.events`; if `calendar.app.created` is also granted, the server can create a “Recolly” calendar,
+otherwise the destination is `primary`. Events that existed before connecting remain `not_synced` until selected through G9.
 
-**G2 `POST /calendar/sync`** — optional body `{ "event_ids": null }` → `200 { "pushed": 5, "pulled": 1, "failed": 0, "conflicts": 0 }`.
-Returns `403 GOOGLE_SCOPE_MISSING` if the user did not grant the Calendar scope, `409 CALENDAR_NOT_CONNECTED` if not connected,
-`409 CALENDAR_SYNC_OFF` while `sync_mode = off`. Pushing is automatic after every save, so G2 is the "sync now" button
-(retry errors, pull at once). Full design: `server/docs/calendar_sync.md`.
+**G7 `DELETE /calendar/connection`** → `204`. Local events remain and become `not_synced`. A Recolly calendar created by the app is deleted when applicable; a calendar selected by the user is not deleted.
 
-**G3 `GET /calendar/conflicts`**
+**G8 `PATCH /calendar/settings`** — fields may include `calendar_id` (a writable calendar ID or `primary`) and `sync_mode` (`off` / `push`).
+`conflict_policy` is deprecated and stored without effect. `two_way` is not a valid `sync_mode`.
+
+**G9 `POST /calendar/sync/check`** — no body. Returns events not yet on Google in the next 28 days and their busy-time clashes:
 
 ```json
 {
-  "items": [
-    {
-      "id": "uuid",
-      "event_id": "uuid",
-      "local": { "...": "Event object" },
-      "google": { "title": "...", "description": null, "location": null, "start_at": "...", "end_at": "...", "updated_at": "..." },
-      "detected_at": "..."
-    }
-  ]
+  "events": [{ "...": "EventSaved; includes clashes when present" }],
+  "rescheduled": [{ "...": "EventRead; CP-SAT block moved out of a Google busy time" }]
 }
 ```
 
-**G4 `POST /calendar/conflicts/{id}/resolve`** — body `{ "keep": "local" | "google" }` → `200` Event object.
+CP-SAT study/rest blocks can be rescheduled. Classes, manual events and fixed todo slots are returned with `clashes` so the app can ask whether to push, move or skip them.
 
-**G5 `POST /calendar/webhook`** — called by Google, not by Flutter. Verified with the
-`X-Goog-Channel-Token` header. Always returns `200` quickly and processes the change in the background.
+**G2 `POST /calendar/sync`** — optional body `{ "event_ids": ["uuid"] }` (omit or `null` to push pending items) → `200`:
+
+```json
+{ "pushed": 5, "failed": 0, "pulled": 0, "conflicts": 0 }
+```
+
+When `event_ids` is provided, G2 pushes only those selected events, including older `not_synced` events. Changes are also pushed automatically after saves;
+G2 is the “sync now” action and retries pending/error items. Returns `409 CALENDAR_NOT_CONNECTED` if not connected,
+`409 CALENDAR_SYNC_OFF` while off, `403 GOOGLE_SCOPE_MISSING` if Calendar access is missing, and `503 GOOGLE_UNAVAILABLE` for a Google outage.
+`pulled` and `conflicts` are deprecated response fields and always `0`. Design: [`server/docs/calendar_sync.md`](../server/docs/calendar_sync.md).
 
 ### Reminders & motivation
 
@@ -773,6 +767,7 @@ R1 returns the defaults above if the user never saved settings.
 ```
 
 `type`: `bedtime`, `deadline`, `event_start`, `kss_prompt`, `sleep_confirm`, `motivation`, `sync_conflict`.
+`sync_conflict` remains in the compatibility enum but the current one-way Calendar flow does not emit it.
 `event_start` (draft 3): 15 min before a study block or a todo's fixed slot of an open todo; `ref_id` = the todo,
 `deep_link` = `recolly://todos/<id>`; on/off together with the deadline reminders.
 
@@ -809,25 +804,11 @@ R1 returns the defaults above if the user never saved settings.
 
 **X1 `GET /health`** (Public) → `200 { "status": "ok", "db": "ok", "redis": "ok", "version": "1.0.0" }`, or `503` with the same shape when a dependency is down.
 
-## 5. Changes since draft 1
+## 5. Calendar changes in Draft 4
 
-Flutter code does not call any of these yet, but please re-check DTOs written from draft 1.
-
-| Area | Change | Breaking? |
-|---|---|---|
-| **Draft 2.1** chronotype | `chronotype` enum `morning/intermediate/evening` → `lion/bear/wolf` (cut-offs 04:00 / 06:00 on MSFsc); new `spectrum`, `sleep_concern` (dolphin flag) | **Yes** |
-| **Draft 2.1** C1 | Request adds `regular_schedule`, `sleep_quality`, `school_onset_shift_minutes`, `mctq.alarm_on_free_days`; response adds `spectrum`, `sleep_concern`, `sleep_shortfall_hours`, `typical_week`; `natural_*` now `MSFsc ± SDweek/2`; `422 RMEQ_REQUIRED` | Additive |
-| **Draft 2.1** H1/H2, H8 | Profile adds `spectrum`, `sleep_concern`, `regular_schedule`, `sleep_quality`; H8 `sleep_state` adds `typical`, warning `TYPICAL_WEEK` | Additive |
-| **Draft 2.1** scope | H9, P1–P4, K1–K3, B1, B2 marked *(later)* / `x-phase: later` — after the course project | No |
-| H8 `/biorhythm` | Raw model values (`process_c` −1…1, `alertness` may be < 0) instead of 0–1; new `upper_threshold`, `lower_threshold`, `kss_pred/lo/hi`, `alertness_score`, `asleep`, `sleep_state`; windows get `mean_kss_pred`, `alertness_score`; new `days`, `timezone`, `model`, `projected_sleep`, `warnings` | **Yes** |
-| S1 scheduler | `options.break_minutes` → `min_break_minutes`; default `block_minutes` 50 → 90; block `alertness` → `predicted_kss` + `alertness_score`; new `index`, `kind`; response adds `expires_at`, `from`, `to`, `stats`, `model` | **Yes** |
-| Health profile | New `chronotype_source`, `morning_prep_minutes`, `mctq`, `mctq_result`, `rmeq_score`, `rmeq_category`, `screen_tracking_enabled`, `updated_at` | Additive |
-| Sleep log | New `source`, `confirmed`, `confidence`, `created_at`, `updated_at` | Additive |
-| H7 sleep debt | New `average_sleep_minutes`, `social_jetlag_hours`, `current_process_s`; daily `has_data`, `mid_sleep`, `is_free_day`; `debt_minutes` may be negative | Additive |
-| Event | New `kind`; `occurrence_start` always present (null if not an instance) | Additive |
-| Todo | New `scheduled_minutes`, `completed_at`; D1 adds `due_after`, `sort`, repeatable `status` | Additive |
-| User | New `onboarding_completed` | Additive |
-| Voice | Draft adds `description`, `difficulty`; response adds `parser`, `job_id`; request adds `reference_time`; V1 may answer **202** (speech server down) | Additive, **202 is new for Flutter** |
-| Calendar | G1 adds `google_email`; G2 result adds `pulled`, optional body; S2 result adds `sync` | Additive |
-| Reminders | New `kss_prompt_*`, `sleep_confirm_enabled`; quote adds `context` | Additive |
-| New endpoints | C1, H9, P1–P4, K1–K3, B1, B2, G6–G8, O1, V2 | New |
+- G9 (`POST /calendar/sync/check`) previews events to push, rescheduled scheduler blocks, and hard clashes with Google busy times.
+- G2 can push the event IDs selected after G9, including events created before the Google connection.
+- G3/G4 conflict endpoints and G5 webhook endpoint were removed. Calendar synchronization only pushes app changes; there is no Google-to-app pull or merge.
+- `sync_mode` accepts only `off` and `push`. `two_way_sync`, `conflict_policy`, conflict counts, and pulled/conflict result fields are deprecated compatibility fields.
+- E4 accepts `occurrence_start` in its body to edit one recurrence instance; E5 accepts it as a query parameter to delete one instance. Without it, the whole series is affected.
+- This overview follows [`openapi.yaml`](openapi.yaml), the source of truth for field shapes, validation, and status codes.
