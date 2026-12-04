@@ -255,7 +255,7 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
           color: AppColors.coral,
           padding: const EdgeInsets.all(AppSpacing.sm),
           child: Text(
-            '$clashing sự kiện trùng giờ với lịch Google nên chưa được chọn. '
+            '$clashing sự kiện trùng giờ với lịch Google, mặc định không đẩy. '
             'Bạn quyết: vẫn thêm, dời giờ, hoặc bỏ qua.',
             style: AppTypography.label,
           ),
@@ -399,7 +399,7 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: BrutalButton(
-            label: busy ? 'Đang đẩy...' : 'Đẩy ${picked.length} mục lên Google',
+            label: busy ? 'Đang đẩy...' : 'Đẩy ${picked.length} mục',
             color: AppColors.teal,
             onPressed: busy || picked.isEmpty
                 ? null

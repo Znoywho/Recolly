@@ -66,11 +66,11 @@ void main() {
     // Mock G9: one study block already moved, one club meeting clashing
     expect(find.textContaining('Đã tự dời 1 khối ôn'), findsOneWidget);
     expect(find.textContaining('Trùng "Đi làm thêm"'), findsOneWidget);
-    expect(find.text('Đẩy 1 mục lên Google'), findsOneWidget);
+    expect(find.text('Đẩy 1 mục'), findsOneWidget);
 
     await tester.tap(find.text('Vẫn thêm'));
     await tester.pumpAndSettle();
-    expect(find.text('Đẩy 2 mục lên Google'), findsOneWidget);
+    expect(find.text('Đẩy 2 mục'), findsOneWidget);
     expect(find.text('Bỏ qua'), findsOneWidget);
   });
 }
