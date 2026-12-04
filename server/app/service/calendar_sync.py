@@ -116,10 +116,10 @@ def save_connection(db: Session, user: User, grant: GoogleGrant,
         return conn
     encrypted = encrypt(grant.refresh_token)
     if conn is not None:
-        conn.google_email = grant.email
+        conn.google_email = grant.email or conn.google_email
         conn.refresh_token_encrypted = encrypted
         return conn
-    conn = CalendarConnection(user_id=user.id, google_email=grant.email,
+    conn = CalendarConnection(user_id=user.id, google_email=grant.email or user.email,
                               calendar_id=_target_calendar(user, grant, google),
                               sync_mode=SyncMode.PUSH, conflict_policy=ConflictPolicy.ASK,
                               refresh_token_encrypted=encrypted)

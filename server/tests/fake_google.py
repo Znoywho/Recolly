@@ -29,7 +29,7 @@ class FakeGoogle:
 
     # ── test helpers ──
 
-    def add_grant(self, code: str, *, sub: str, email: str, calendar: bool,
+    def add_grant(self, code: str, *, sub: str | None, email: str, calendar: bool,
                   refresh_token: str | None = "google-refresh-token", name: str = "Sinh Viên",
                   app_calendar: bool = False) -> None:
         scopes = ({"openid", "email", "profile"} | ({CALENDAR_SCOPE} if calendar else set())
@@ -75,7 +75,7 @@ class FakeGoogle:
 
     # ── GoogleClient contract ──
 
-    def exchange_code(self, code: str) -> GoogleGrant:
+    def exchange_code(self, code: str, *, require_identity: bool = True) -> GoogleGrant:
         if self.down:
             raise GoogleUnavailable(503, "backendError")
         if code not in self.grants:

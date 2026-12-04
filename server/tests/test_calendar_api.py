@@ -58,6 +58,14 @@ def test_connecting_queues_existing_events(client, auth, google):
     assert get_event(client, auth, event)["sync_status"] == "pending"
 
 
+def test_reconnect_with_calendar_only_code(client, auth, user, google):
+    """The sync screen asks only for the calendar scope: no id_token, so no sub or email."""
+    google.add_grant("code", sub=None, email="", calendar=True)
+    response = client.post(f"{API}/calendar/connection", json={"server_auth_code": "code"}, headers=auth)
+    assert response.status_code == 200, response.text
+    assert response.json()["google_email"] == user.email
+
+
 def test_connect_errors(client, auth, google):
     google.add_grant("no-scope", sub="sub", email="sv@gmail.com", calendar=False)
     google.add_grant("no-refresh", sub="sub", email="sv@gmail.com", calendar=True, refresh_token=None)

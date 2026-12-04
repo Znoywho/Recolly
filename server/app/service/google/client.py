@@ -50,7 +50,7 @@ class GoogleUnavailable(GoogleError):
 
 @dataclass(frozen=True)
 class GoogleGrant:
-    sub: str
+    sub: str | None  # None only when the code was exchanged with require_identity=False
     email: str
     name: str | None
     picture: str | None
@@ -108,22 +108,28 @@ class GoogleClient:
     def _remember(self, refresh_token: str, access_token: str, expires_in: int) -> None:
         self._access[hash_token(refresh_token)] = (access_token, time.monotonic() + expires_in - 60)
 
-    def exchange_code(self, code: str) -> GoogleGrant:
-        """Exchange the one-time `serverAuthCode` from google_sign_in."""
+    def exchange_code(self, code: str, *, require_identity: bool = True) -> GoogleGrant:
+        """Exchange the one-time `serverAuthCode` from google_sign_in.
+
+        Sign-in needs the id_token (who the user is); connecting Calendar for a signed-in user
+        does not, and a code granted for the calendar scope alone carries none.
+        """
         data = self._post_token({"code": code, "grant_type": "authorization_code",
                                  "redirect_uri": Config.GOOGLE_REDIRECT_URI})
-        if "id_token" not in data:
+        claims: dict[str, Any] = {}
+        if "id_token" in data:
+            # Received straight from Google's token endpoint over TLS, so the signature check
+            # can be skipped (OpenID Connect Core 3.1.3.7); audience and issuer are still checked.
+            claims = jwt.decode(data["id_token"], options={"verify_signature": False})
+            if claims.get("aud") != Config.GOOGLE_CLIENT_ID or claims.get("iss") not in GOOGLE_ISSUERS:
+                raise GoogleError(400, "id_token was issued for another client")
+        elif require_identity:
             raise GoogleError(400, "missing id_token (request the openid scope)")
-        # Received straight from Google's token endpoint over TLS, so the signature check
-        # can be skipped (OpenID Connect Core 3.1.3.7); audience and issuer are still checked.
-        claims = jwt.decode(data["id_token"], options={"verify_signature": False})
-        if claims.get("aud") != Config.GOOGLE_CLIENT_ID or claims.get("iss") not in GOOGLE_ISSUERS:
-            raise GoogleError(400, "id_token was issued for another client")
         refresh_token = data.get("refresh_token")
         if refresh_token:
             self._remember(refresh_token, data["access_token"], int(data.get("expires_in", 3600)))
         return GoogleGrant(
-            sub=claims["sub"],
+            sub=claims.get("sub"),
             email=claims.get("email", ""),
             name=claims.get("name"),
             picture=claims.get("picture"),
