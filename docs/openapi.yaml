@@ -2919,7 +2919,7 @@ components:
         conflict_policy: { $ref: '#/components/schemas/ConflictPolicy' }
         two_way_sync: { type: boolean, deprecated: true, description: Always false. }
         last_synced_at: { type: [string, 'null'], format: date-time }
-        pending_count: { type: integer }
+        pending_count: { type: integer, description: 'Waiting for Google: pending/error events, deletions, and not_synced events still ahead (pick them after G9).' }
         conflict_count: { type: integer, deprecated: true, description: Always 0. }
     CalendarSettingsUpdate:
       type: object

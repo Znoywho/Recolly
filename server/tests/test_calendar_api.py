@@ -39,9 +39,11 @@ def connect(client, headers, google):
 
 
 def test_connecting_leaves_existing_events_for_the_user_to_pick(client, auth, google):
-    event = create_event(client, auth)
+    event = create_event(client, auth)  # November: already past
+    tomorrow = datetime.now(TZ) + timedelta(days=1)
+    create_event(client, auth, start_at=tomorrow.isoformat(), end_at=(tomorrow + timedelta(hours=1)).isoformat())
     status = connect(client, auth, google)
-    assert (status["connected"], status["pending_count"]) == (True, 0)
+    assert (status["connected"], status["pending_count"]) == (True, 1)  # only the one still ahead waits
     assert sync(client, auth)["pushed"] == 0  # nothing goes up without asking
     assert get_event(client, auth, event)["sync_status"] == "not_synced"
 

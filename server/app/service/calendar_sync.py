@@ -14,7 +14,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError, validation_error
@@ -162,8 +162,10 @@ def status(db: Session, user: User) -> dict[str, Any]:
         return {"connected": False, "google_email": None, "calendar_id": None, "sync_mode": SyncMode.OFF,
                 "conflict_policy": ConflictPolicy.ASK, "two_way_sync": False, "last_synced_at": None,
                 "pending_count": 0, "conflict_count": 0}
+    # Also events made before connecting that are still ahead: they wait for the user to pick them (G9)
+    waiting = (Event.sync_status == SyncStatus.NOT_SYNCED) & or_(Event.end_at > now_utc(), Event.rrule.is_not(None))
     pending = db.scalar(select(func.count()).select_from(Event).where(
-        Event.user_id == user.id, Event.sync_status.in_(TO_PUSH)))
+        Event.user_id == user.id, or_(Event.sync_status.in_(TO_PUSH), waiting)))
     deletions = db.scalar(select(func.count()).select_from(CalendarDeletion).where(
         CalendarDeletion.user_id == user.id))
     return {"connected": True, "google_email": conn.google_email, "calendar_id": conn.calendar_id,
