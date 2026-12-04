@@ -161,10 +161,14 @@ class _NightsPainter extends CustomPainter {
       final night = nights[i];
       final left = slot * i + (slot - barWidth) / 2;
       if (!night.hasData) {
+        // Faint, so a week with few logged nights does not look like a grid
         _dashedRect(
           canvas,
           Rect.fromLTRB(left, targetY, left + barWidth, size.height),
-          outline,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1
+            ..color = ink.withValues(alpha: 0.35),
         );
         continue;
       }
