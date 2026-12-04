@@ -146,7 +146,7 @@ class _SleepPageState extends State<SleepPage> {
                 AppSpacing.lg,
               ),
               children: [
-                const Text('Giấc ngủ', style: AppTypography.title),
+                Text('Giấc ngủ', style: AppTypography.title),
                 const SizedBox(height: AppSpacing.lg),
                 content,
               ],

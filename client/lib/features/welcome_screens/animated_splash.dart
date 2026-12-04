@@ -100,7 +100,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
                   begin: const Offset(0, 0.3),
                   end: Offset.zero,
                 ).animate(fade),
-                child: const Column(
+                child: Column(
                   children: [
                     Text(
                       'Recolly',

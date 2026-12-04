@@ -246,14 +246,14 @@ class _SleepProfilePageState extends State<SleepProfilePage> {
   }
 
   List<Widget> _buildSchoolDays() => [
-    const Text('Ngày đi học', style: AppTypography.title),
+    Text('Ngày đi học', style: AppTypography.title),
     const SizedBox(height: AppSpacing.xs),
-    const Text(
+    Text(
       'Nghĩ về một tuần học bình thường gần đây nhé.',
       style: AppTypography.body,
     ),
     const SizedBox(height: AppSpacing.lg),
-    const Text('Mỗi tuần bạn đi học mấy ngày?', style: AppTypography.label),
+    Text('Mỗi tuần bạn đi học mấy ngày?', style: AppTypography.label),
     const SizedBox(height: AppSpacing.xs),
     _ChoiceRow<int>(
       values: const [1, 2, 3, 4, 5, 6],
@@ -280,9 +280,9 @@ class _SleepProfilePageState extends State<SleepProfilePage> {
   ];
 
   List<Widget> _buildFreeDays() => [
-    const Text('Ngày nghỉ', style: AppTypography.title),
+    Text('Ngày nghỉ', style: AppTypography.title),
     const SizedBox(height: AppSpacing.xs),
-    const Text(
+    Text(
       'Ngày không có lịch học, không phải dậy sớm.',
       style: AppTypography.body,
     ),
@@ -312,7 +312,7 @@ class _SleepProfilePageState extends State<SleepProfilePage> {
         type: MaterialType.transparency,
         child: SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text(
+          title: Text(
             'Ngày nghỉ mình vẫn đặt báo thức',
             style: AppTypography.body,
           ),
@@ -324,11 +324,11 @@ class _SleepProfilePageState extends State<SleepProfilePage> {
   ];
 
   List<Widget> _buildSleepQuality() => [
-    const Text('Chất lượng giấc ngủ', style: AppTypography.title),
+    Text('Chất lượng giấc ngủ', style: AppTypography.title),
     const SizedBox(height: AppSpacing.xs),
-    const Text('Tính trong tháng gần đây.', style: AppTypography.body),
+    Text('Tính trong tháng gần đây.', style: AppTypography.body),
     const SizedBox(height: AppSpacing.lg),
-    const Text(
+    Text(
       'Mấy đêm mỗi tuần bạn mất hơn 30 phút mới ngủ được?',
       style: AppTypography.label,
     ),
@@ -341,7 +341,7 @@ class _SleepProfilePageState extends State<SleepProfilePage> {
       onSelected: (n) => _edit(() => _slowOnset = n),
     ),
     const SizedBox(height: AppSpacing.lg),
-    const Text(
+    Text(
       'Mấy đêm mỗi tuần bạn tỉnh giữa đêm rồi không ngủ lại được?',
       style: AppTypography.label,
     ),
@@ -355,10 +355,7 @@ class _SleepProfilePageState extends State<SleepProfilePage> {
     ),
     if (_needsDuration) ...[
       const SizedBox(height: AppSpacing.lg),
-      const Text(
-        'Tình trạng này kéo dài bao lâu rồi?',
-        style: AppTypography.label,
-      ),
+      Text('Tình trạng này kéo dài bao lâu rồi?', style: AppTypography.label),
       const SizedBox(height: AppSpacing.xs),
       _ChoiceRow<ProblemDuration>(
         values: ProblemDuration.values,
@@ -413,7 +410,7 @@ class _SleepProfilePageState extends State<SleepProfilePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Nhịp tự nhiên của bạn', style: AppTypography.label),
+            Text('Nhịp tự nhiên của bạn', style: AppTypography.label),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Ngủ ${result.naturalSleepTime} – dậy ${result.naturalWakeTime}',

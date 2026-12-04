@@ -121,7 +121,7 @@ class _SheetHandle extends StatelessWidget {
     return Container(
       width: 40,
       height: 5,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.ink,
         borderRadius: AppRadii.pillAll,
       ),

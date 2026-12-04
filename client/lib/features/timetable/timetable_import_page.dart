@@ -103,7 +103,7 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            const Text('Thêm thời khóa biểu', style: AppTypography.title),
+            Text('Thêm thời khóa biểu', style: AppTypography.title),
             const SizedBox(height: AppSpacing.xl),
             BrutalCard(
               borderStyle: BrutalBorderStyle.dashed,
@@ -115,7 +115,7 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
                     height: 76,
                     decoration: AppTheme.brutalBox(color: AppColors.teal),
                     child: uploading
-                        ? const Padding(
+                        ? Padding(
                             padding: EdgeInsets.all(22),
                             child: CircularProgressIndicator(
                               color: AppColors.ink,
@@ -152,7 +152,7 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
                   : () => pickPhoto(ImageSource.gallery),
             ),
             const SizedBox(height: AppSpacing.lg),
-            const Text(
+            Text(
               'Bạn có thể chỉnh lại kết quả sau khi quét.',
               textAlign: TextAlign.center,
               style: AppTypography.label,

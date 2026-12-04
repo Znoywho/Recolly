@@ -66,7 +66,7 @@ class BrutalConfirmTable extends StatelessWidget {
             ],
           ),
           for (final row in rows) ...[
-            const Divider(height: 2, thickness: 2, color: AppColors.ink),
+            Divider(height: 2, thickness: 2, color: AppColors.ink),
             Material(
               color: row.needsCheck ? AppColors.coral : AppColors.white,
               child: InkWell(

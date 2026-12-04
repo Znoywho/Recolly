@@ -43,7 +43,7 @@ class MotivationDialog extends StatefulWidget {
 
   static Future<void> show(BuildContext context) => showDialog<void>(
     context: context,
-    barrierColor: AppColors.ink.withValues(alpha: 0.45),
+    barrierColor: AppColors.scrim.withValues(alpha: 0.45),
     builder: (_) => const MotivationDialog(),
   );
 
@@ -85,7 +85,7 @@ class _MotivationDialogState extends State<MotivationDialog> {
               semanticLabel: 'Cúp thành tích',
             ),
             const SizedBox(height: AppSpacing.lg),
-            const Text(
+            Text(
               MotivationDialog.headline,
               textAlign: TextAlign.center,
               style: AppTypography.title,
@@ -128,14 +128,14 @@ class _ProgressSection extends StatelessWidget {
     }
     final progress = snapshot.data;
     if (progress == null) {
-      return const Text(
+      return Text(
         'Chưa tải được tiến độ tuần này.',
         textAlign: TextAlign.center,
         style: AppTypography.body,
       );
     }
     if (progress.total == 0) {
-      return const Text(
+      return Text(
         'Tuần này chưa có phiên ôn nào. Thêm todo để Recolly xếp lịch ôn cho bạn.',
         textAlign: TextAlign.center,
         style: AppTypography.body,

@@ -28,7 +28,7 @@ class SleepDebtCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Nợ giấc ngủ', style: AppTypography.label),
+                Text('Nợ giấc ngủ', style: AppTypography.label),
                 const SizedBox(height: AppSpacing.sm),
                 FittedBox(
                   fit: BoxFit.scaleDown,
@@ -39,7 +39,7 @@ class SleepDebtCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xxs),
-                const Text('San hô: thiếu ngủ', style: AppTypography.caption),
+                Text('San hô: thiếu ngủ', style: AppTypography.caption),
               ],
             ),
           ),

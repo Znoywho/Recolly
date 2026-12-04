@@ -8,7 +8,7 @@ class BrutalButton extends StatefulWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.color = AppColors.green,
+    this._color,
     this.icon,
     this.expanded = true,
     this.hasBorder = true,
@@ -19,7 +19,11 @@ class BrutalButton extends StatefulWidget {
 
   final String label;
   final VoidCallback? onPressed;
-  final Color color;
+  final Color? _color;
+
+  /// Defaults to [AppColors.green].
+  Color get color => _color ?? AppColors.green;
+
   final IconData? icon;
   final bool expanded;
   final bool hasBorder;

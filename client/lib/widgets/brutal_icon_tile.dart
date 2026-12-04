@@ -7,7 +7,7 @@ class BrutalIconTile extends StatelessWidget {
   const BrutalIconTile({
     super.key,
     required this.icon,
-    this.color = AppColors.teal,
+    this._color,
     this.size = 56,
     this.iconSize = 28,
     this.shape = BrutalButtonShape.circle,
@@ -15,7 +15,11 @@ class BrutalIconTile extends StatelessWidget {
   });
 
   final IconData icon;
-  final Color color;
+  final Color? _color;
+
+  /// Defaults to [AppColors.teal].
+  Color get color => _color ?? AppColors.teal;
+
   final double size;
   final double iconSize;
   final BrutalButtonShape shape;

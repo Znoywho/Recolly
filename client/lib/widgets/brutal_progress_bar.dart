@@ -6,14 +6,22 @@ class BrutalProgressBar extends StatelessWidget {
   const BrutalProgressBar({
     super.key,
     required this.value,
-    this.fillColor = AppColors.ink,
-    this.trackColor = AppColors.white,
+    this._fillColor,
+    this._trackColor,
     this.height = 16,
   });
 
   final double value;
-  final Color fillColor;
-  final Color trackColor;
+  final Color? _fillColor;
+
+  /// Defaults to [AppColors.ink].
+  Color get fillColor => _fillColor ?? AppColors.ink;
+
+  final Color? _trackColor;
+
+  /// Defaults to [AppColors.white].
+  Color get trackColor => _trackColor ?? AppColors.white;
+
   final double height;
 
   @override

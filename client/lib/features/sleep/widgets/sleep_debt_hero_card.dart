@@ -20,7 +20,7 @@ class SleepDebtHeroCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Nợ giấc ngủ tuần này', style: AppTypography.label),
+                Text('Nợ giấc ngủ tuần này', style: AppTypography.label),
                 const SizedBox(height: AppSpacing.sm),
                 FittedBox(
                   fit: BoxFit.scaleDown,
@@ -49,7 +49,7 @@ class _MoonBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ExcludeSemantics(
+    return ExcludeSemantics(
       child: SizedBox(
         width: 96,
         height: 84,

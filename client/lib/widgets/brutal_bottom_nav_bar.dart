@@ -30,6 +30,10 @@ class BrutalBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Portrait is too narrow for the labels next to the add button, so it
+    // shows icons only; landscape has room for the labels.
+    final showLabels =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(
@@ -51,6 +55,7 @@ class BrutalBottomNavBar extends StatelessWidget {
                 child: _NavItem(
                   tab: tab,
                   isSelected: tab == currentTab,
+                  showLabel: showLabels,
                   onTap: () => onTabSelected(tab),
                 ),
               ),
@@ -66,11 +71,13 @@ class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.tab,
     required this.isSelected,
+    required this.showLabel,
     required this.onTap,
   });
 
   final BrutalNavTab tab;
   final bool isSelected;
+  final bool showLabel;
   final VoidCallback onTap;
 
   @override
@@ -85,7 +92,9 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs - 2),
+          padding: EdgeInsets.symmetric(
+            vertical: showLabel ? AppSpacing.xs - 2 : AppSpacing.sm,
+          ),
           decoration: AppTheme.brutalBox(
             color: isSelected ? AppColors.teal : AppColors.white,
             borderRadius: AppRadii.pillAll,
@@ -95,14 +104,16 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(tab.icon, size: 22),
-              const SizedBox(height: 2),
-              Text(
-                tab.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.label.copyWith(fontSize: 11),
-              ),
+              Icon(tab.icon, size: showLabel ? 22 : 26),
+              if (showLabel) ...[
+                const SizedBox(height: 2),
+                Text(
+                  tab.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.label.copyWith(fontSize: 11),
+                ),
+              ],
             ],
           ),
         ),
@@ -139,7 +150,7 @@ class _AddButton extends StatelessWidget {
                 color: AppColors.yellow,
                 borderRadius: AppRadii.pillAll,
               ),
-              child: const Icon(Icons.add, size: 32, color: AppColors.ink),
+              child: Icon(Icons.add, size: 32, color: AppColors.ink),
             ),
           ),
         ),

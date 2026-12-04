@@ -168,7 +168,7 @@ class _SubjectFormPageState extends State<SubjectFormPage> {
           children: [
             const TopBar(),
             const SizedBox(height: AppSpacing.lg),
-            const Text('Thêm môn học', style: AppTypography.title),
+            Text('Thêm môn học', style: AppTypography.title),
             label('Tên môn'),
             TextField(controller: nameCtrl),
             label('Học thứ mấy (chọn nhiều được)'),

@@ -6,14 +6,22 @@ class BrutalBadge extends StatelessWidget {
   const BrutalBadge({
     super.key,
     required this.label,
-    this.color = AppColors.yellow,
-    this.foregroundColor = AppColors.ink,
+    this._color,
+    this._foregroundColor,
     this.icon,
   });
 
   final String label;
-  final Color color;
-  final Color foregroundColor;
+  final Color? _color;
+
+  /// Defaults to [AppColors.yellow].
+  Color get color => _color ?? AppColors.yellow;
+
+  final Color? _foregroundColor;
+
+  /// Defaults to [AppColors.ink].
+  Color get foregroundColor => _foregroundColor ?? AppColors.ink;
+
   final IconData? icon;
 
   @override

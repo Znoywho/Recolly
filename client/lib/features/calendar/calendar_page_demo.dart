@@ -11,7 +11,7 @@ class CalendarPage extends StatelessWidget {
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
-        children: const [
+        children: [
           Text('Lịch', style: AppTypography.title),
           SizedBox(height: AppSpacing.md),
           BrutalCard(

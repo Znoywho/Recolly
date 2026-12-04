@@ -10,14 +10,18 @@ class BrutalCard extends StatelessWidget {
   const BrutalCard({
     super.key,
     required this.child,
-    this.color = AppColors.white,
+    this._color,
     this.borderStyle = BrutalBorderStyle.solid,
     this.hasShadow = true,
     this.padding = const EdgeInsets.all(AppSpacing.md),
   });
 
   final Widget child;
-  final Color color;
+  final Color? _color;
+
+  /// Defaults to [AppColors.white].
+  Color get color => _color ?? AppColors.white;
+
   final BrutalBorderStyle borderStyle;
   final bool hasShadow;
   final EdgeInsetsGeometry padding;
@@ -36,7 +40,7 @@ class BrutalCard extends StatelessWidget {
     );
     if (!isDashed) return card;
     return CustomPaint(
-      foregroundPainter: const _DashedBorderPainter(
+      foregroundPainter: _DashedBorderPainter(
         color: AppColors.ink,
         strokeWidth: AppBorders.width,
         radius: AppRadii.card,

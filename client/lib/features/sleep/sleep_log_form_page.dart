@@ -183,7 +183,7 @@ class _SleepLogFormPageState extends State<SleepLogFormPage> {
           children: [
             const TopBar(),
             const SizedBox(height: AppSpacing.lg),
-            const Text('Ghi giấc ngủ', style: AppTypography.title),
+            Text('Ghi giấc ngủ', style: AppTypography.title),
             label('Ngày thức dậy'),
             pickBox(dateText(wakeDay), Icons.calendar_today_outlined, pickDay),
             Row(

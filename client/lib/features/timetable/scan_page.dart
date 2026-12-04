@@ -106,7 +106,7 @@ class _ScanPageState extends State<ScanPage> {
                   icon: Icons.arrow_back,
                   onPressed: () => Navigator.pop(context),
                 ),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Recolly',
                     textAlign: TextAlign.center,
@@ -127,7 +127,7 @@ class _ScanPageState extends State<ScanPage> {
   List<Widget> scanningView() {
     final progress = status == JobStatus.processing ? 0.65 : 0.25;
     return [
-      const Text('Quét thời khóa biểu', style: AppTypography.title),
+      Text('Quét thời khóa biểu', style: AppTypography.title),
       const SizedBox(height: AppSpacing.lg),
       BrutalCard(
         color: AppColors.teal,
@@ -152,7 +152,7 @@ class _ScanPageState extends State<ScanPage> {
         textAlign: TextAlign.center,
         style: AppTypography.body,
       ),
-      const Text(
+      Text(
         'Quá trình này mất khoảng vài giây',
         textAlign: TextAlign.center,
         style: AppTypography.body,
@@ -182,7 +182,7 @@ class _ScanPageState extends State<ScanPage> {
               child: const Icon(Icons.close, size: 48),
             ),
             const SizedBox(height: AppSpacing.lg),
-            const Text(
+            Text(
               'Chưa đọc được ảnh',
               textAlign: TextAlign.center,
               style: AppTypography.title,

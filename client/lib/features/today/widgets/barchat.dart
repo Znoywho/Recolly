@@ -69,7 +69,7 @@ class WeeklySleepBarChart extends StatelessWidget {
                   width: 24,
                   color: _colorOf(night),
                   borderRadius: const BorderRadius.all(Radius.circular(4)),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: AppColors.ink,
                     width: AppBorders.width,
                   ),
@@ -142,11 +142,11 @@ class DailyEnergyChart extends StatelessWidget {
           drawVerticalLine: false,
           horizontalInterval: 0.5,
           getDrawingHorizontalLine: (_) =>
-              const FlLine(color: AppColors.disabled, strokeWidth: 1),
+              FlLine(color: AppColors.disabled, strokeWidth: 1),
         ),
         borderData: FlBorderData(
           show: true,
-          border: const Border(
+          border: Border(
             left: BorderSide(color: AppColors.ink, width: AppBorders.width),
             bottom: BorderSide(color: AppColors.ink, width: AppBorders.width),
           ),
@@ -249,14 +249,14 @@ class SimpleBarChart extends StatelessWidget {
         barRods: [
           BarChartRodData(
             toY: values[i],
-            color: isHighlighted ? Colors.white : const Color(0xFFE88B73),
+            color: isHighlighted ? AppColors.white : AppColors.chartBar,
             width: 14,
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(6),
               bottom: Radius.circular(6),
             ),
             borderSide: isHighlighted
-                ? const BorderSide(color: Color(0xFFE88B73), width: 2)
+                ? BorderSide(color: AppColors.chartBar, width: 2)
                 : BorderSide.none,
             backDrawRodData: BackgroundBarChartRodData(show: false),
           ),
@@ -266,8 +266,8 @@ class SimpleBarChart extends StatelessWidget {
   }
 
   Widget _getBottomTitles(double value, TitleMeta meta) {
-    const style = TextStyle(
-      color: Colors.black87,
+    final style = TextStyle(
+      color: AppColors.ink,
       fontWeight: FontWeight.bold,
       fontSize: 11,
     );

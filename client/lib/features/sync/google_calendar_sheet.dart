@@ -25,7 +25,7 @@ class GoogleCalendarSheet extends StatefulWidget {
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: AppColors.ink.withValues(alpha: 0.22),
+      barrierColor: AppColors.scrim.withValues(alpha: 0.22),
       builder: (_) => const GoogleCalendarSheet(),
     );
   }
@@ -154,7 +154,7 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
     // Figma 331:51, tap outside = cancel
     final ok = await showDialog<bool>(
       context: context,
-      barrierColor: AppColors.ink.withValues(alpha: 0.22),
+      barrierColor: AppColors.scrim.withValues(alpha: 0.22),
       builder: (context) => Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -254,14 +254,14 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
                 child: Container(
                   width: 48,
                   height: 5,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.ink,
                     borderRadius: AppRadii.pillAll,
                   ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              const Text('Google Calendar', style: AppTypography.title),
+              Text('Google Calendar', style: AppTypography.title),
               const SizedBox(height: AppSpacing.sm),
               ...body(),
             ],
@@ -332,7 +332,7 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
         ],
       ),
       const SizedBox(height: AppSpacing.lg),
-      const Text('Cách đồng bộ', style: AppTypography.subtitle),
+      Text('Cách đồng bộ', style: AppTypography.subtitle),
       const SizedBox(height: AppSpacing.sm),
       for (final mode in const [
         SyncMode.push,

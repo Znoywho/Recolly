@@ -82,7 +82,7 @@ class AlertnessScoreCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Mức tỉnh táo hiện tại', style: AppTypography.label),
+          Text('Mức tỉnh táo hiện tại', style: AppTypography.label),
           const SizedBox(height: AppSpacing.sm),
           switch (snapshot) {
             AlertnessLoading() => const _LoadingContent(),
@@ -104,7 +104,7 @@ class _LoadingContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: [
         SizedBox.square(
           dimension: 22,
@@ -155,7 +155,7 @@ class _UnavailableContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
+    return Text(
       'Chưa có điểm tỉnh táo. Hoàn tất hồ sơ giấc ngủ để Recolly tính nhịp sinh học của bạn.',
       style: AppTypography.body,
     );
@@ -196,7 +196,7 @@ class _ReadyContent extends StatelessWidget {
             if (goldenWindowLabel != null)
               BrutalBadge(label: 'Giờ vàng: $goldenWindowLabel'),
             if (snapshot.isAsleep)
-              const BrutalBadge(
+              BrutalBadge(
                 label: 'Đang ngủ',
                 icon: Icons.bedtime_rounded,
                 color: AppColors.slate,

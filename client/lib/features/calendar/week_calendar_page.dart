@@ -18,7 +18,6 @@ const double hourHeight = 27;
 const double hourLabelWidth = 40;
 const double goldenLaneWidth = 85;
 const double minBlockHeight = 46;
-const Color skeletonColor = Color(0xFFE4DFD2);
 
 // Placeholder blocks while loading (start hour, end hour, full width)
 const skeletonSlots = [
@@ -59,7 +58,7 @@ class CalendarBlock {
     required this.start,
     required this.end,
     required this.color,
-    this.textColor = AppColors.ink,
+    this._textColor,
     this.icon,
     this.fullWidth = false,
     this.event,
@@ -71,7 +70,11 @@ class CalendarBlock {
   final DateTime start;
   final DateTime end;
   final Color color;
-  final Color textColor;
+  final Color? _textColor;
+
+  /// Defaults to [AppColors.ink].
+  Color get textColor => _textColor ?? AppColors.ink;
+
   final IconData? icon;
   final bool fullWidth;
   final CalendarEvent? event;
@@ -759,7 +762,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text('Giờ vàng', style: AppTypography.label),
+                            Text('Giờ vàng', style: AppTypography.label),
                             Text(
                               '${shortHour(w.start.toLocal())}–'
                               '${shortHour(w.end.toLocal())}',
@@ -884,7 +887,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   Widget skeleton() {
     return Container(
       decoration: BoxDecoration(
-        color: skeletonColor,
+        color: AppColors.skeleton,
         borderRadius: AppRadii.cardAll,
       ),
     );

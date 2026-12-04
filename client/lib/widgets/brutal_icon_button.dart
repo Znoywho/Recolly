@@ -10,7 +10,7 @@ class BrutalIconButton extends StatefulWidget {
     super.key,
     required this.icon,
     required this.onPressed,
-    this.color = AppColors.white,
+    this._color,
     this.iconColor,
     this.size = 48.0,
     this.iconSize = 20.0,
@@ -21,7 +21,11 @@ class BrutalIconButton extends StatefulWidget {
 
   final IconData icon;
   final VoidCallback? onPressed;
-  final Color color;
+  final Color? _color;
+
+  /// Defaults to [AppColors.white].
+  Color get color => _color ?? AppColors.white;
+
   final Color? iconColor;
   final double size;
   final double iconSize;

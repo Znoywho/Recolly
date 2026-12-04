@@ -181,7 +181,7 @@ class _ScanResultPageState extends State<ScanResultPage> {
                     ),
                   ),
                   if (guessedSemester)
-                    const Text(
+                    Text(
                       'Ảnh chỉ có 1 tuần nên mình đoán 15 tuần. Chạm để sửa.',
                       style: AppTypography.body,
                     ),
@@ -234,10 +234,7 @@ class _ScanResultPageState extends State<ScanResultPage> {
                   Text(details, style: AppTypography.body),
                 if (unsure) ...[
                   const SizedBox(height: AppSpacing.xxs),
-                  const BrutalBadge(
-                    label: 'Kiểm tra lại',
-                    color: AppColors.coral,
-                  ),
+                  BrutalBadge(label: 'Kiểm tra lại', color: AppColors.coral),
                 ],
                 const SizedBox(height: AppSpacing.xs),
                 Wrap(
@@ -314,18 +311,15 @@ class _ScanResultPageState extends State<ScanResultPage> {
                           color: AppColors.yellow,
                           borderRadius: AppRadii.pillAll,
                         ),
-                        child: const Text('2 / 2', style: AppTypography.label),
+                        child: Text('2 / 2', style: AppTypography.label),
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  const Text(
-                    'Kiểm tra lại lịch học',
-                    style: AppTypography.title,
-                  ),
+                  Text('Kiểm tra lại lịch học', style: AppTypography.title),
                   const SizedBox(height: AppSpacing.md),
                   if (subjects.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(bottom: AppSpacing.md),
                       child: Text(
                         'Chưa có môn nào. Bấm "Thêm môn" để nhập tay nhé.',
@@ -335,7 +329,7 @@ class _ScanResultPageState extends State<ScanResultPage> {
                   if (subjects.isNotEmpty) ...[
                     semesterBar(),
                     const SizedBox(height: AppSpacing.md),
-                    const Text(
+                    Text(
                       'Bỏ tick môn đọc sai, chạm vào buổi học để sửa.',
                       style: AppTypography.body,
                     ),

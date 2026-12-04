@@ -10,7 +10,7 @@ class TimelineEntry {
     required this.time,
     required this.title,
     required this.color,
-    this.foregroundColor = AppColors.ink,
+    this._foregroundColor,
     this.badge,
     this.isDeadline = false,
   });
@@ -42,7 +42,11 @@ class TimelineEntry {
   final DateTime time;
   final String title;
   final Color color;
-  final Color foregroundColor;
+  final Color? _foregroundColor;
+
+  /// Defaults to [AppColors.ink].
+  Color get foregroundColor => _foregroundColor ?? AppColors.ink;
+
   final String? badge;
   final bool isDeadline;
 
@@ -70,7 +74,7 @@ class TodayTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const BrutalCard(
+      return BrutalCard(
         borderStyle: BrutalBorderStyle.dashed,
         hasShadow: false,
         color: AppColors.cream,
@@ -167,7 +171,7 @@ class _Rail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!isVisible) return const SizedBox.shrink();
-    return const Center(
+    return Center(
       child: SizedBox(
         width: AppBorders.width,
         child: ColoredBox(color: AppColors.ink),

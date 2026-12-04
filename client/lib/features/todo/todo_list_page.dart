@@ -155,7 +155,7 @@ class _TodoListPageState extends State<TodoListPage> {
             children: [
               const TopBar(),
               const SizedBox(height: AppSpacing.lg),
-              const Text('Việc cần làm', style: AppTypography.title),
+              Text('Việc cần làm', style: AppTypography.title),
               const SizedBox(height: AppSpacing.md),
               Wrap(
                 spacing: AppSpacing.xs,
@@ -257,7 +257,7 @@ class _TodoListPageState extends State<TodoListPage> {
                 color: AppColors.coral,
                 hasShadow: false,
               ),
-              child: const Icon(Icons.delete, color: AppColors.ink),
+              child: Icon(Icons.delete, color: AppColors.ink),
             ),
             child: TodoTile(
               todo: todo,
@@ -286,7 +286,7 @@ class TopBar extends StatelessWidget {
           size: 40,
           onPressed: () => Navigator.maybePop(context),
         ),
-        const Expanded(
+        Expanded(
           child: Text(
             'Recolly',
             textAlign: TextAlign.center,
@@ -401,13 +401,16 @@ class TodoChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.selectedColor = AppColors.teal,
+    this._selectedColor,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final Color selectedColor;
+  final Color? _selectedColor;
+
+  /// Defaults to [AppColors.teal].
+  Color get selectedColor => _selectedColor ?? AppColors.teal;
 
   @override
   Widget build(BuildContext context) {
@@ -433,10 +436,13 @@ class TodoChip extends StatelessWidget {
 }
 
 class TodoTag extends StatelessWidget {
-  const TodoTag({super.key, required this.label, this.color = AppColors.white});
+  const TodoTag({super.key, required this.label, this._color});
 
   final String label;
-  final Color color;
+  final Color? _color;
+
+  /// Defaults to [AppColors.white].
+  Color get color => _color ?? AppColors.white;
 
   @override
   Widget build(BuildContext context) {
