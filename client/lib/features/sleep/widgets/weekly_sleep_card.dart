@@ -54,7 +54,7 @@ class WeeklySleepCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          const Wrap(
+          Wrap(
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.xs,
             children: [

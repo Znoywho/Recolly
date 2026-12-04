@@ -16,13 +16,13 @@ class SleepEmptyCard extends StatelessWidget {
         children: [
           const BrutalIconTile(icon: Icons.bedtime_outlined),
           const SizedBox(height: AppSpacing.md),
-          const Text(
+          Text(
             'Chưa có dữ liệu giấc ngủ',
             textAlign: TextAlign.center,
             style: AppTypography.subtitle,
           ),
           const SizedBox(height: AppSpacing.xs),
-          const Text(
+          Text(
             'Ghi giờ ngủ và giờ thức vài ngày để Recolly tính nợ ngủ và giờ vàng cho bạn.',
             textAlign: TextAlign.center,
             style: AppTypography.body,

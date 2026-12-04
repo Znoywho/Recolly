@@ -73,7 +73,7 @@ class Startscreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
-            children: const [
+            children: [
               Row(
                 children: [
                   Expanded(

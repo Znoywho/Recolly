@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../core/theme/app_theme.dart';
+import 'on_color.dart';
 
 enum BrutalBorderStyle { solid, dashed }
 
@@ -10,14 +11,18 @@ class BrutalCard extends StatelessWidget {
   const BrutalCard({
     super.key,
     required this.child,
-    this.color = AppColors.white,
+    this._color,
     this.borderStyle = BrutalBorderStyle.solid,
     this.hasShadow = true,
     this.padding = const EdgeInsets.all(AppSpacing.md),
   });
 
   final Widget child;
-  final Color color;
+  final Color? _color;
+
+  /// Defaults to [AppColors.white].
+  Color get color => _color ?? AppColors.white;
+
   final BrutalBorderStyle borderStyle;
   final bool hasShadow;
   final EdgeInsetsGeometry padding;
@@ -32,12 +37,12 @@ class BrutalCard extends StatelessWidget {
         hasBorder: !isDashed,
         hasShadow: hasShadow,
       ),
-      child: child,
+      child: OnColor(color: color, child: child),
     );
     if (!isDashed) return card;
     return CustomPaint(
-      foregroundPainter: const _DashedBorderPainter(
-        color: AppColors.ink,
+      foregroundPainter: _DashedBorderPainter(
+        color: AppColors.outline,
         strokeWidth: AppBorders.width,
         radius: AppRadii.card,
       ),

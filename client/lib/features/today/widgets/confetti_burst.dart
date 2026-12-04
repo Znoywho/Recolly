@@ -75,7 +75,7 @@ class _ConfettiBurstState extends State<ConfettiBurst> {
           gravity: 0.25,
           minimumSize: const Size(8, 6),
           maximumSize: const Size(16, 10),
-          colors: const [
+          colors: [
             AppColors.coral,
             AppColors.yellow,
             AppColors.green,

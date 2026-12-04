@@ -33,7 +33,7 @@ class Logoscreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
-              children: const [
+              children: [
                 Image(
                   image: AssetImage('assets/splashLogo_original.png'),
                   width: 300,

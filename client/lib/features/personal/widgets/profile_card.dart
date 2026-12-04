@@ -16,7 +16,7 @@ class ProfileCard extends StatelessWidget {
       color: AppColors.teal,
       child: Row(
         children: [
-          const BrutalIconTile(
+          BrutalIconTile(
             icon: Icons.person_outline_rounded,
             color: AppColors.yellow,
             size: 64,

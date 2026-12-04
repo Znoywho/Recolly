@@ -11,8 +11,6 @@ import '../calendar/event_detail_page.dart';
 // Figma: "Google Calendar – Chọn sự kiện" 317:33, "– Kết quả đồng bộ" 317:177,
 // "– Đồng bộ thành công" 328:33. Pops true when something was pushed.
 
-const lightSlate = Color(0xFFC7CCD9);
-
 class CalendarPushPage extends StatefulWidget {
   const CalendarPushPage({super.key, this.email});
 
@@ -177,7 +175,7 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
                 children: [
                   topBar(),
                   const SizedBox(height: AppSpacing.lg),
-                  const Text('Đẩy lịch lên Google', style: AppTypography.title),
+                  Text('Đẩy lịch lên Google', style: AppTypography.title),
                   const SizedBox(height: AppSpacing.xs),
                   ...result == null ? pickBody() : resultBody(),
                 ],
@@ -207,7 +205,7 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
           onPressed: () => Navigator.pop(context, result != null),
         ),
         const Spacer(),
-        const Text('Recolly', style: AppTypography.subtitle),
+        Text('Recolly', style: AppTypography.subtitle),
       ],
     );
   }
@@ -444,7 +442,12 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
                 borderRadius: const BorderRadius.all(Radius.circular(6)),
                 hasShadow: false,
               ),
-              child: on ? const Icon(Icons.check, size: 16) : null,
+              child: on
+                  ? OnColor(
+                      color: AppColors.teal,
+                      child: const Icon(Icons.check, size: 16),
+                    )
+                  : null,
             ),
             const SizedBox(width: AppSpacing.sm),
           ],
@@ -531,7 +534,7 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
         borderRadius: AppRadii.pillAll,
         hasShadow: false,
       ),
-      child: Text(text, style: AppTypography.label),
+      child: OnColor(color: color, child: Text(text, style: AppTypography.label)),
     );
   }
 }
@@ -565,7 +568,7 @@ Color kindColor(EventKind k) => switch (k) {
   EventKind.classSession => AppColors.white,
   EventKind.study => AppColors.green,
   EventKind.rest => AppColors.teal,
-  EventKind.bedtime => lightSlate,
+  EventKind.bedtime => AppColors.lightSlate,
   EventKind.other => AppColors.yellow,
 };
 

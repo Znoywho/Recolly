@@ -37,7 +37,7 @@ class EnergyChartCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Năng lượng trong ngày', style: AppTypography.label),
+          Text('Năng lượng trong ngày', style: AppTypography.label),
           const SizedBox(height: AppSpacing.xs),
           const _LineLegend(label: 'Áp lực ngủ', isDashed: false),
           const SizedBox(height: AppSpacing.xxs),
@@ -62,7 +62,7 @@ class EnergyChartCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          const Wrap(
+          Wrap(
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.xs,
             children: [
@@ -93,7 +93,7 @@ class _LineLegend extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [_Dash(), _Dash(), _Dash()],
                 )
-              : const SizedBox(
+              : SizedBox(
                   height: AppBorders.width + 0.5,
                   child: ColoredBox(color: AppColors.ink),
                 ),
@@ -110,7 +110,7 @@ class _Dash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(
+    return SizedBox(
       width: 6,
       height: AppBorders.width + 0.5,
       child: ColoredBox(color: AppColors.ink),

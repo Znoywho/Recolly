@@ -48,7 +48,7 @@ class _BiorhythmPageState extends State<BiorhythmPage> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            const Text('Nhịp sinh học\nhôm nay', style: AppTypography.title),
+            Text('Nhịp sinh học\nhôm nay', style: AppTypography.title),
             const SizedBox(height: AppSpacing.lg),
             FutureBuilder<Biorhythm>(
               future: _biorhythm,
@@ -131,10 +131,10 @@ class _BiorhythmContent extends StatelessWidget {
       children: [
         EnergyChartCard(biorhythm: biorhythm),
         const SizedBox(height: AppSpacing.lg),
-        const Text('Học theo nhịp của bạn', style: AppTypography.subtitle),
+        Text('Học theo nhịp của bạn', style: AppTypography.subtitle),
         const SizedBox(height: AppSpacing.md),
         if (tips.isEmpty)
-          const BrutalCard(
+          BrutalCard(
             borderStyle: BrutalBorderStyle.dashed,
             hasShadow: false,
             color: AppColors.cream,

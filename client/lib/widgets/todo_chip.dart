@@ -9,28 +9,35 @@ class TodoChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.selectedColor = AppColors.teal,
+    this._selectedColor,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final Color selectedColor;
+  final Color? _selectedColor;
+  Color get selectedColor => _selectedColor ?? AppColors.teal;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xxs),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: AppTheme.brutalBox(
-        color: selected ? selectedColor : AppColors.white,
-        borderRadius: AppRadii.pillAll,
+  Widget build(BuildContext context) {
+    final background = selected ? selectedColor : AppColors.white;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: AppSpacing.xxs),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: AppTheme.brutalBox(
+          color: background,
+          borderRadius: AppRadii.pillAll,
+        ),
+        child: Text(
+          label,
+          style: AppTypography.label.copyWith(
+            fontWeight: AppTypography.semiBold,
+            color: AppColors.onColor(background),
+          ),
+        ),
       ),
-      child: Text(
-        label,
-        style: AppTypography.label.copyWith(fontWeight: AppTypography.semiBold),
-      ),
-    ),
-  );
+    );
+  }
 }

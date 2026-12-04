@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import 'brutal_icon_button.dart';
+import 'on_color.dart';
 
 class BrutalIconTile extends StatelessWidget {
   const BrutalIconTile({
     super.key,
     required this.icon,
-    this.color = AppColors.teal,
+    this._color,
     this.size = 56,
     this.iconSize = 28,
     this.shape = BrutalButtonShape.circle,
@@ -15,7 +16,11 @@ class BrutalIconTile extends StatelessWidget {
   });
 
   final IconData icon;
-  final Color color;
+  final Color? _color;
+
+  /// Defaults to [AppColors.teal].
+  Color get color => _color ?? AppColors.teal;
+
   final double size;
   final double iconSize;
   final BrutalButtonShape shape;
@@ -33,7 +38,10 @@ class BrutalIconTile extends StatelessWidget {
             : AppRadii.inputAll,
         hasShadow: hasShadow,
       ),
-      child: Icon(icon, size: iconSize, color: AppColors.ink),
+      child: OnColor(
+        color: color,
+        child: Icon(icon, size: iconSize, color: AppColors.onColor(color)),
+      ),
     );
   }
 }
