@@ -153,7 +153,7 @@ class _TodayContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        const Text('Lịch hôm nay', style: AppTypography.subtitle),
+        Text('Lịch hôm nay', style: AppTypography.subtitle),
         const SizedBox(height: AppSpacing.md),
         TodayTimeline(entries: TimelineEntry.forDay(overview)),
       ],
