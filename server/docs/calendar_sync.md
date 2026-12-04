@@ -50,7 +50,10 @@ sequenceDiagram
 
 - Một chỗ duy nhất (event listener) nên mọi API tạo hoặc sửa event đều được đẩy, không phải nhớ gọi ở từng nơi.
 - Phiên push tự đánh dấu `gcal_pushing`, nên lỗi Google (event thành `error`) không gây vòng lặp đẩy lại.
-- Nếu push lỗi, thay đổi vẫn ở `pending`/`error`. Nút "Đồng bộ ngay" (`POST /calendar/sync`) dùng để thử lại.
+- Nếu push lỗi, thay đổi vẫn ở `pending`/`error`. Nút "Đồng bộ ngay" (`POST /calendar/sync`) dùng để thử lại ngay; job `calendar-maintenance` cũng thử lại mỗi ngày cho mọi user đang bật sync.
+- **Sửa trong lúc đang đẩy** (sửa 2026-12-04): sau khi Google trả lời, push đọc lại dòng event với `FOR UPDATE`.
+  Nếu một request khác đã đổi event trong lúc chờ, event giữ `pending` và bản vừa đẩy thành `synced_snapshot`, để lần đẩy sau
+  gửi bản mới mà không báo conflict giả. `mark_changed` luôn ghi `sync_status`, kể cả khi request đã đọc `pending` trước khi push đánh dấu `synced`.
 
 ## 4. Sửa trùng: merge ba bên + chính sách
 
@@ -104,7 +107,7 @@ Ví dụ: app đổi tên, còn Google đổi phòng thì hai thay đổi đư�
 - Một buổi của chuỗi lặp bị dời hoặc huỷ trên Google: lưu vào `event_exceptions`, và chuỗi bỏ qua buổi đó.
   Buổi bị dời thành một event riêng.
 - Cả chuỗi lịch học bị dời trên Google: Subject trong thời khoá biểu đổi theo (tên, phòng, thứ, giờ).
-- Kênh webhook sống khoảng 7 ngày. Service `calendar-maintenance` chạy mỗi ngày để gia hạn kênh, và kéo dự phòng khi không còn kênh.
+- Kênh webhook sống khoảng 7 ngày. Service `calendar-maintenance` chạy mỗi ngày để gia hạn kênh, và kéo dự phòng khi không còn kênh. Mỗi ngày job đó cũng thử đẩy lại event còn `pending`/`error` của mọi user đang bật sync.
 - Dev: `WEBHOOK_BASE_URL` phải là URL public (ngrok, hoặc `docker compose --profile tunnel up`).
 
 ## 8. Schema và API (báo cả team)
@@ -126,6 +129,7 @@ docker compose logs calendar-maintenance
 ## Giới hạn đã biết
 
 - Tự đẩy dùng thread pool trong tiến trình server. Server khởi động lại thì việc đang chờ mất, nhưng event vẫn `pending` cho lần sync sau.
+- Push giữ khoá dòng event đến khi commit. Một request sửa cùng event phải chờ, và một request sửa nhiều event cùng lúc (ví dụ dời nhiều khối học) có thể bị Postgres huỷ vì deadlock. Worker ghi log và lần sync sau đẩy lại.
 - Dời khối học dùng `ScheduleOptions` mặc định, không dùng tuỳ chọn mà người dùng chọn lúc xếp lịch.
 - Đổi `UNTIL` của chuỗi trên Google không làm đổi `end_date` của môn học. Sửa event của todo trên Google không làm đổi todo.
 - Todo đã có từ trước bản này mà chưa có `difficulty` thì scheduler dùng giá trị mặc định theo category (không ghi vào DB).

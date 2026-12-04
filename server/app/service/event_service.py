@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrule, rrulestr
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.calendar import CalendarDeletion
 from app.models.enums import EventKind, EventSource, SyncStatus, TodoStatus
@@ -85,6 +86,8 @@ def mark_changed(event: Event, user: User) -> None:
     """A local edit is pushed on the next sync (E4: a synced event becomes `pending`)."""
     if user.calendar_connection is not None:
         event.sync_status = SyncStatus.PENDING
+        # Always write it: this session may have loaded `pending` before a push marked the row synced.
+        flag_modified(event, "sync_status")
 
 
 def forget_google_copy(db: Session, user: User, event: Event) -> None:

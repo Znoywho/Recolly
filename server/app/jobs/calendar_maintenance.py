@@ -1,4 +1,5 @@
-"""Daily Google Calendar upkeep for every two-way user: keep push channels alive, pull as fallback.
+"""Daily Google Calendar upkeep: retry failed pushes for every user with sync on; for two-way users
+also keep push channels alive and pull as fallback.
 
 Run once, or keep running (the `calendar-maintenance` Compose service), once at start then every day:
     python -m app.jobs.calendar_maintenance [--loop]
@@ -28,16 +29,23 @@ RUN_EVERY = timedelta(days=1)
 
 
 def run_calendar_maintenance(google: GoogleClient | None = None) -> Counter:
-    """Run daily_maintenance for each two-way user in its own transaction; one failure skips only that user."""
+    """For each user with sync on, in its own transaction: retry pushes that are still pending or failed,
+    then daily_maintenance for two-way users. One failure skips only that user."""
     google = google or get_google_client()
     with SessionLocal() as db:
         user_ids = db.scalars(select(CalendarConnection.user_id)
-                              .where(CalendarConnection.sync_mode == SyncMode.TWO_WAY)).all()
+                              .where(CalendarConnection.sync_mode != SyncMode.OFF)).all()
     counts: Counter = Counter()
     for user_id in user_ids:
         with SessionLocal() as db:
             try:
-                pulled = calendar_sync.daily_maintenance(db, db.get(User, user_id), google)
+                user = db.get(User, user_id)
+                calendar_sync.sync(db, user, google, pull=False)
+                if not user.calendar_connection.two_way:
+                    db.commit()
+                    counts["push_only"] += 1
+                    continue
+                pulled = calendar_sync.daily_maintenance(db, user, google)
                 db.commit()
                 counts["pulled" if pulled else "channel_ok"] += 1
             except (GoogleError, ApiError) as exc:

@@ -326,6 +326,17 @@ def apply_snapshot(event: Event, snap: dict[str, Any]) -> None:
     event.synced_snapshot = event_fields(event)
 
 
+def _edited_meanwhile(db: Session, event: Event) -> bool:
+    """True when another transaction changed `event` while Google was answering.
+
+    Locks the row until this sync commits, so a later edit waits and then sets `pending` again.
+    """
+    columns = [getattr(Event, field) for field in MERGE_FIELDS]
+    current = dict(zip(MERGE_FIELDS, db.execute(select(*columns).where(Event.id == event.id).with_for_update()).one()))
+    current["start_at"], current["end_at"] = _utc_iso(current["start_at"]), _utc_iso(current["end_at"])
+    return event_fields(event) != current
+
+
 def _mark_synced(event: Event, saved: dict[str, Any]) -> None:
     event.google_event_id = saved["id"]
     event.google_etag = saved.get("etag")
@@ -382,7 +393,13 @@ def _push_event(db: Session, google: GoogleClient, token: str, conn: CalendarCon
         event.sync_status = SyncStatus.ERROR
         result.failed += 1
         return
-    _mark_synced(event, saved)
+    if _edited_meanwhile(db, event):
+        # Google has the version this sync read (still in `event`): make it the base and keep the
+        # newer edit pending, so the next push sends it without a false conflict.
+        event.google_event_id, event.google_etag = saved["id"], saved.get("etag")
+        event.synced_snapshot = event_fields(event)
+    else:
+        _mark_synced(event, saved)
     result.pushed += 1
 
 
