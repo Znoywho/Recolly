@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from tests.test_calendar_api import no_pull_cooldown, sync, two_way  # noqa: F401 (autouse fixture)
+from tests.test_calendar_api import check, connect
 from tests.test_schedule_api import API, add_todo, at, generate, overlaps, parse, prepare
 
 
@@ -40,18 +40,17 @@ def test_fixed_events_are_only_reported(client, auth):
     assert (clash["event_id"], clash["movable"], second["rescheduled"]) == (first["id"], False, [])
 
 
-def test_an_event_added_on_google_moves_the_study_block(client, connected, google):
-    two_way(client, connected)
-    block = apply_one_block(client, connected)
-    sync(client, connected)
+def test_check_before_a_push_moves_a_study_block_out_of_a_google_busy_time(client, auth, google):
+    block = apply_one_block(client, auth)  # planned before connecting: not on Google yet
+    connect(client, auth, google)
     google.add_on_google("Đi làm thêm", parse(block["start_at"]), 90)
 
-    assert sync(client, connected)["pulled"] == 1
-    assert client.get(f"{API}/events/{block['id']}", headers=connected).status_code == 404
-    studies = client.get(f"{API}/events", headers=connected, params={
-        "from": block["start_at"], "to": (parse(block["start_at"]) + timedelta(days=13)).isoformat(),
-        "kind": "study"}).json()["items"]
-    assert len(studies) == 1 and studies[0]["start_at"] != block["start_at"]
+    result = check(client, auth)
+    [moved] = result["rescheduled"]
+    assert client.get(f"{API}/events/{block['id']}", headers=auth).status_code == 404
+    assert moved["start_at"] != block["start_at"] and moved["sync_status"] == "not_synced"  # waits for the user
+    listed = next(e for e in result["events"] if e["id"] == moved["id"])
+    assert listed["clashes"] == []
 
 
 def test_applying_a_plan_while_sync_is_off_keeps_the_blocks(client, connected):

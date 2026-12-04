@@ -1,27 +1,17 @@
 import logging
-import uuid
 from dataclasses import asdict
-from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Header, Response
+from fastapi import APIRouter, Response
 
+from app.api.event_api import event_read
 from app.core.deps import CurrentUser, DbSession, response_context
 from app.core.errors import ApiError
-from app.db.session import SessionLocal
 from app.models.user import User
-from app.schemas.calendar import (
-    CalendarSettingsUpdate,
-    CalendarStatus,
-    ConflictResolveRequest,
-    SyncConflictList,
-    SyncConflictRead,
-    SyncRequest,
-    SyncResult,
-)
-from app.schemas.event import EventRead
+from app.schemas.calendar import CalendarSettingsUpdate, CalendarStatus, SyncCheck, SyncRequest, SyncResult
+from app.schemas.event import ClashRead, EventSaved
 from app.schemas.user import GoogleSignInRequest
 from app.service import calendar_sync
-from app.service.google import CALENDAR_SCOPE, GoogleClient, GoogleDep, GoogleError, GoogleUnavailable
+from app.service.google import CALENDAR_SCOPE, GoogleDep, GoogleError, GoogleUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -68,75 +58,27 @@ def disconnect_calendar(user: CurrentUser, db: DbSession, google: GoogleDep):
 @router.patch("/settings", response_model=CalendarStatus)
 def update_calendar_settings(body: CalendarSettingsUpdate, user: CurrentUser, db: DbSession,
                              google: GoogleDep):
-    """G8 · Change the target calendar, the sync mode (off / push / two_way) or the conflict policy."""
+    """G8 · Change the target calendar or the sync mode (off / push)."""
     changes = body.changes()
     calendar_sync.update_settings(db, user, google, calendar_id=changes.get("calendar_id"),
-                                  sync_mode=body.mode(), conflict_policy=changes.get("conflict_policy"))
+                                  sync_mode=changes.get("sync_mode"), conflict_policy=changes.get("conflict_policy"))
     return _status(db, user)
 
 
 @router.post("/sync", response_model=SyncResult)
 def sync_calendar(user: CurrentUser, db: DbSession, google: GoogleDep, body: SyncRequest | None = None):
-    """G2 · Push pending events and deletions; pull Google changes when two-way."""
+    """G2 · Push pending events and deletions, or only `event_ids` (picked after G9)."""
     result = calendar_sync.sync(db, user, google, body.event_ids if body else None)
     return SyncResult(**asdict(result))
 
 
-@router.get("/conflicts", response_model=SyncConflictList)
-def list_calendar_conflicts(user: CurrentUser, db: DbSession):
-    """G3 · Unresolved sync conflicts, oldest first."""
+@router.post("/sync/check", response_model=SyncCheck)
+def check_calendar_sync(user: CurrentUser, db: DbSession, google: GoogleDep):
+    """G9 · Before a push: CP-SAT blocks in a Google busy time are re-planned; every event not on Google
+    yet (next 28 days) comes back with the Google busy times it still overlaps, for the user to pick."""
+    checked, moved = calendar_sync.check_before_push(db, user, google)
     ctx = response_context(user)
-    items = [
-        SyncConflictRead.model_validate({
-            "id": conflict.id,
-            "event_id": conflict.event_id,
-            "local": EventRead.model_validate(conflict.event, context=ctx),
-            "google": conflict.google_payload,
-            "detected_at": conflict.detected_at,
-        }, context=ctx)
-        for conflict in calendar_sync.list_conflicts(db, user)
-    ]
-    return SyncConflictList(items=items)
-
-
-@router.post("/conflicts/{id}/resolve", response_model=EventRead)
-def resolve_calendar_conflict(id: uuid.UUID, body: ConflictResolveRequest, user: CurrentUser,
-                              db: DbSession):
-    """G4 · Keep the local or the Google version."""
-    event = calendar_sync.resolve_conflict(db, user, id, body.keep)
-    return EventRead.model_validate(event, context=response_context(user))
-
-
-def _pull_in_background(user_id: uuid.UUID, google: GoogleClient) -> None:
-    with SessionLocal() as db:
-        user = db.get(User, user_id)
-        if user is None or user.calendar_connection is None:
-            return
-        try:
-            calendar_sync.pull_for(db, user, google)
-            db.commit()
-        except (GoogleError, ApiError) as exc:
-            db.rollback()
-            logger.warning("Webhook pull for user %s failed: %s", user_id, exc)
-
-
-@router.post("/webhook", status_code=200, openapi_extra={"security": [{"googleChannelToken": []}]})
-def google_calendar_webhook(
-    db: DbSession,
-    google: GoogleDep,
-    background: BackgroundTasks,
-    x_goog_channel_id: Annotated[str | None, Header()] = None,
-    x_goog_resource_id: Annotated[str | None, Header()] = None,
-    x_goog_resource_state: Annotated[str | None, Header()] = None,
-    x_goog_channel_token: Annotated[str | None, Header()] = None,
-):
-    """G5 · Called by Google. Always 200 quickly; the pull runs in the background."""
-    user_id = None
-    if x_goog_channel_id and x_goog_resource_id:
-        user_id = calendar_sync.channel_owner(db, x_goog_channel_id, x_goog_resource_id,
-                                              x_goog_channel_token)
-    if user_id is None:
-        logger.info("Ignored Google notification for channel %s", x_goog_channel_id)
-    elif x_goog_resource_state in ("exists", "not_exists"):
-        background.add_task(_pull_in_background, user_id, google)
-    return Response(status_code=200)
+    events = [EventSaved.model_validate(event, context=ctx).model_copy(update={
+                  "clashes": [ClashRead.model_validate(c, from_attributes=True, context=ctx) for c in clashes]})
+              for event, clashes in checked]
+    return SyncCheck(events=events, rescheduled=[event_read(m, ctx) for m in moved])
