@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:client/core/di/repository_scope.dart';
 import 'package:client/data/data.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
@@ -58,6 +59,9 @@ const weekdayLongNames = [
   'Thứ Bảy',
   'Chủ Nhật',
 ];
+
+/// Drag distance in minutes, snapped to 15: Δ = round(dy / hourHeight · 60 / 15) · 15
+int dragSnapMinutes(double dy) => (dy / hourHeight * 60 / 15).round() * 15;
 
 // One block on the timeline: an event, a suggested block, or a todo deadline
 // (a point in time, drawn as a marker line instead of a block).
@@ -121,6 +125,11 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   Map<String, String> todoTitles = {};
   bool generating = false;
   bool applying = false;
+
+  // Drag to move: the block held down and how far it has been dragged
+  CalendarBlock? dragging;
+  double dragDy = 0;
+  bool dropping = false;
 
   // Moves the "now" line every minute
   late final Timer nowTimer;
@@ -459,6 +468,58 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   }
 
   // R58: open the event detail sheet, reload when it changed.
+  // Blocks are rebuilt on every build, so the dragged one is found by event + start
+  bool isDragged(CalendarBlock b) =>
+      dragging != null &&
+      b.event?.id == dragging!.event?.id &&
+      b.start == dragging!.start;
+
+  // Saved events can be dragged; bedtime and suggested blocks cannot
+  static bool canDrag(CalendarBlock b) =>
+      b.event != null &&
+      b.suggested == null &&
+      b.event!.kind != EventKind.bedtime;
+
+  // Drop a dragged block: save the new start (same length). A recurring
+  // instance moves alone, like "Chỉ buổi này".
+  Future<void> dropBlock() async {
+    final b = dragging;
+    final delta = Duration(minutes: dragSnapMinutes(dragDy));
+    if (b == null || delta == Duration.zero) {
+      setState(() => dragging = null);
+      return;
+    }
+    final e = b.event!;
+    setState(() => dropping = true);
+    try {
+      final saved = await RepositoryScope.of(context).events.updateEvent(
+        e.id,
+        EventUpdate(
+          startAt: e.startAt.add(delta),
+          endAt: e.endAt.add(delta),
+          occurrenceStart: e.occurrenceStart,
+        ),
+      );
+      if (!mounted) return;
+      final clash = saved.googleClashes.firstOrNull;
+      showSnack(
+        clash == null
+            ? 'Đã dời sang ${hhmm(saved.startAt.toLocal())}.'
+            : 'Đã dời sang ${hhmm(saved.startAt.toLocal())}, trùng "${clash.title}" trên Google.',
+      );
+      await loadWeek();
+    } catch (_) {
+      if (mounted) showSnack('Không dời được, thử lại nhé.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          dragging = null;
+          dropping = false;
+        });
+      }
+    }
+  }
+
   Future<void> openEvent(CalendarEvent e) async {
     final start = e.startAt.toLocal();
     final end = e.endAt.toLocal();
@@ -903,7 +964,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
               // Events and suggested blocks
               for (final b in items)
                 Positioned(
-                  top: blockTop(b.start, b.end),
+                  top: blockTop(b.start, b.end) + (isDragged(b) ? dragDy : 0),
                   left: hourLabelWidth + 4 + b.col * laneWidth / b.cols,
                   width: b.fullWidth
                       ? width - hourLabelWidth - 14
@@ -911,7 +972,23 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                   height: blockHeight(b.start, b.end),
                   child: GestureDetector(
                     onTap: () => showBlock(b),
-                    child: eventBlock(b, blockHeight(b.start, b.end)),
+                    // Hold, then drag up or down; the time snaps to 15 min
+                    onLongPressStart: canDrag(b) && !dropping
+                        ? (_) {
+                            HapticFeedback.mediumImpact();
+                            setState(() {
+                              dragging = b;
+                              dragDy = 0;
+                            });
+                          }
+                        : null,
+                    onLongPressMoveUpdate: canDrag(b)
+                        ? (d) => setState(() => dragDy = d.offsetFromOrigin.dy)
+                        : null,
+                    onLongPressEnd: canDrag(b) ? (_) => dropBlock() : null,
+                    child: isDragged(b)
+                        ? dragPreview(b)
+                        : eventBlock(b, blockHeight(b.start, b.end)),
                   ),
                 ),
               // Now: a red line with a dot on the time axis (calendar apps' convention)
@@ -1200,6 +1277,41 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
           ),
         ],
       ),
+    );
+  }
+
+  // The block while dragged: lifted, with its new start time on top
+  Widget dragPreview(CalendarBlock b) {
+    final start = b.start.add(Duration(minutes: dragSnapMinutes(dragDy)));
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: Opacity(
+            opacity: 0.85,
+            child: eventBlock(b, blockHeight(b.start, b.end)),
+          ),
+        ),
+        Positioned(
+          top: -14,
+          left: 8,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: AppTheme.brutalBox(
+              color: AppColors.yellow,
+              borderRadius: AppRadii.pillAll,
+              hasShadow: false,
+            ),
+            child: Text(
+              hhmm(start),
+              style: AppTypography.label.copyWith(
+                fontSize: 12,
+                color: onAccent,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
