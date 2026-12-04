@@ -736,8 +736,9 @@ class MockEventRepository extends _Mock implements EventRepository {
   @override
   Future<void> deleteEvent(String id, {DateTime? occurrenceStart}) async {
     await delay();
-    if (occurrenceStart != null)
+    if (occurrenceStart != null) {
       return; // shortcut: mock series have no per-date exceptions
+    }
     _events.removeAt(indexOf(_events, (e) => e.id, id, 'EVENT_NOT_FOUND'));
   }
 }

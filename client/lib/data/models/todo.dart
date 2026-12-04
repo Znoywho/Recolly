@@ -236,6 +236,25 @@ class TodoDraft {
   final int? estimatedMinutes;
   final int? difficulty;
 
+  TodoDraft copyWith({
+    String? title,
+    String? description,
+    TodoCategory? category,
+    Priority? priority,
+    DateTime? deadlineAt,
+    bool clearDeadline = false,
+    int? estimatedMinutes,
+    int? difficulty,
+  }) => TodoDraft(
+    title: title ?? this.title,
+    description: description ?? this.description,
+    category: category ?? this.category,
+    priority: priority ?? this.priority,
+    deadlineAt: clearDeadline ? null : deadlineAt ?? this.deadlineAt,
+    estimatedMinutes: estimatedMinutes ?? this.estimatedMinutes,
+    difficulty: difficulty ?? this.difficulty,
+  );
+
   Json toJson() => {
     'title': title,
     'description': description,

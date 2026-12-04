@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
+import '../../widgets/edit_fields.dart';
 import 'edit_subject_sheet.dart';
 
 // R14: "Kiểm tra lại lịch học". The user checks the OCR result (or adds
@@ -21,6 +22,19 @@ class _ScanResultPageState extends State<ScanResultPage> {
   late final List<SubjectDraft> subjects = [
     for (final s in widget.subjects) stretchOneDay(s),
   ];
+
+  late final List<int> groupIds = _initialGroupIds();
+
+  List<int> _initialGroupIds() {
+    final ids = <int>[];
+    final bySubject = <String, int>{};
+    var next = 0;
+    for (final subject in subjects) {
+      final key = '${subject.name}|${subject.code ?? ''}';
+      ids.add(bySubject.putIfAbsent(key, () => next++));
+    }
+    return ids;
+  }
 
   // A photo of one week gives start == end; true when we guessed the semester.
   late bool guessedSemester = widget.subjects.any(isOneDay);
@@ -51,10 +65,10 @@ class _ScanResultPageState extends State<ScanResultPage> {
       subjects.map((s) => s.endDate).reduce((a, b) => a.isAfter(b) ? a : b);
 
   // Session indexes grouped by subject (name + code), in first-seen order.
-  Map<String, List<int>> get groups {
-    final result = <String, List<int>>{};
+  Map<int, List<int>> get groups {
+    final result = <int, List<int>>{};
     for (var i = 0; i < subjects.length; i++) {
-      final key = '${subjects[i].name}|${subjects[i].code ?? ''}';
+      final key = groupIds[i];
       result.putIfAbsent(key, () => []).add(i);
     }
     return result;
@@ -62,11 +76,11 @@ class _ScanResultPageState extends State<ScanResultPage> {
 
   // Picks a new semester range and applies it to every session.
   Future<void> pickSemester() async {
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-      initialDateRange: DateTimeRange(start: semesterStart, end: semesterEnd),
+    if (subjects.isEmpty) return;
+    final range = await pickEditDateRange(
+      context,
+      start: semesterStart,
+      end: semesterEnd,
       helpText: 'Học kỳ từ ngày nào đến ngày nào?',
     );
     if (range == null) return;
@@ -79,13 +93,30 @@ class _ScanResultPageState extends State<ScanResultPage> {
   }
 
   Future<void> edit(int index) async {
-    final result = await showEditSubjectSheet(context, subjects[index]);
-    if (result is SubjectDraft) {
+    final result = await showEditSubjectSheet(
+      context,
+      subjects[index],
+      multiDay: true,
+    );
+    if (result is List<SubjectDraft>) {
+      setState(() {
+        final isPicked = picked[index];
+        final groupId = groupIds[index];
+        subjects.replaceRange(index, index + 1, result);
+        picked.replaceRange(index, index + 1, [
+          for (final _ in result) isPicked,
+        ]);
+        groupIds.replaceRange(index, index + 1, [
+          for (final _ in result) groupId,
+        ]);
+      });
+    } else if (result is SubjectDraft) {
       setState(() => subjects[index] = result);
     } else if (result == EditSubjectSheet.delete) {
       setState(() {
         subjects.removeAt(index);
         picked.removeAt(index);
+        groupIds.removeAt(index);
       });
     }
   }
@@ -103,11 +134,28 @@ class _ScanResultPageState extends State<ScanResultPage> {
       startDate: first?.startDate ?? today,
       endDate: first?.endDate ?? today.add(const Duration(days: 7 * 15)),
     );
-    final result = await showEditSubjectSheet(context, empty, isNew: true);
-    if (result is SubjectDraft) {
+    final result = await showEditSubjectSheet(
+      context,
+      empty,
+      isNew: true,
+      multiDay: true,
+    );
+    if (result is List<SubjectDraft> && result.isNotEmpty) {
+      setState(() {
+        final groupId = groupIds.isEmpty
+            ? 0
+            : groupIds.reduce((a, b) => a > b ? a : b) + 1;
+        subjects.addAll(result);
+        picked.addAll([for (final _ in result) true]);
+        groupIds.addAll([for (final _ in result) groupId]);
+      });
+    } else if (result is SubjectDraft) {
       setState(() {
         subjects.add(result);
         picked.add(true);
+        groupIds.add(
+          groupIds.isEmpty ? 0 : groupIds.reduce((a, b) => a > b ? a : b) + 1,
+        );
       });
     }
   }

@@ -4,13 +4,15 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
+import '../todo/todo_form_page.dart';
 import '../timetable/edit_subject_sheet.dart';
+import 'event_edit_sheet.dart';
 
 // R58: event detail bottom sheet over the week calendar
 // (Figma "Chi tiết sự kiện" 12:2080).
-// "Sửa" moves the event to a new day/start time (same length), "Xóa" deletes it.
-// Class sessions open "Sửa môn học" and change the subject for the whole term.
-// Other repeating events are view only (the API edits the whole series).
+// Event editing is dispatched by type: linked todos use the todo form, classes
+// can edit one occurrence or the whole term, and other recurring events offer
+// one occurrence or the entire series.
 // show() returns 'moved', 'edited' or 'deleted' when something changed.
 
 class EventDetailSheet extends StatefulWidget {
@@ -55,8 +57,9 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
   bool get isClass =>
       event.kind == EventKind.classSession && event.subjectId != null;
 
+  bool get isRecurring => event.rrule != null || event.occurrenceStart != null;
   bool get canEdit =>
-      isClass || (event.kind != EventKind.classSession && event.rrule == null);
+      isClass || event.todoId != null || event.kind != EventKind.classSession;
 
   static String two(int n) => n.toString().padLeft(2, '0');
 
@@ -86,48 +89,88 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
-  // Pick a new day + start time, keep the same length.
-  Future<void> move() async {
-    final start = event.startAt.toLocal();
-    final length = event.endAt.difference(event.startAt);
-    final now = DateTime.now();
-    final date = await showDatePicker(
-      context: context,
-      initialDate: start,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 2),
-    );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(start),
-    );
-    if (time == null || !mounted) return;
-    final newStart = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
-    );
-    setState(() => busy = true);
-    try {
-      final saved = await widget.repo.updateEvent(
-        event.id,
-        EventUpdate(startAt: newStart, endAt: newStart.add(length)),
-      );
-      if (!mounted) return;
-      final clash = saved.googleClashes.firstOrNull;
-      if (clash != null && !await keepDespiteClash(clash)) {
+  Future<bool?> chooseScope({required bool classEvent}) => showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(classEvent ? 'Sửa tiết học' : 'Sửa sự kiện lặp'),
+      content: const Text('Bạn muốn áp dụng thay đổi cho đâu?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, null),
+          child: const Text('Hủy'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Chỉ buổi này'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(classEvent ? 'Cả học kỳ' : 'Cả chuỗi'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> edit() async {
+    if (event.todoId != null) {
+      await editTodo();
+      return;
+    }
+    var onlyOccurrence = false;
+    if (isRecurring) {
+      final scope = await chooseScope(classEvent: isClass);
+      if (scope == null || !mounted) return;
+      onlyOccurrence = scope;
+    }
+    if (isClass && !onlyOccurrence) {
+      await editSubject();
+      return;
+    }
+    var sourceEvent = event;
+    if (isRecurring && !onlyOccurrence) {
+      setState(() => busy = true);
+      try {
+        sourceEvent = await widget.repo.getEvent(event.id);
+      } catch (_) {
+        if (!mounted) return;
         setState(() => busy = false);
-        return; // saved; the user picks another time with "Dời giờ" again
+        showSnack('Không tải được chuỗi sự kiện, thử lại nhé.');
+        return;
       }
       if (!mounted) return;
-      Navigator.pop(context, 'moved');
-    } catch (e) {
+      setState(() => busy = false);
+    }
+    final saved = await EventEditSheet.show(
+      context,
+      event: sourceEvent,
+      repo: widget.repo,
+      occurrenceStart: onlyOccurrence
+          ? (event.occurrenceStart ?? event.startAt)
+          : null,
+      limitedFields: isClass,
+    );
+    if (saved == null || !mounted) return;
+    final clash = saved.googleClashes.firstOrNull;
+    if (clash != null && !await keepDespiteClash(clash)) return;
+    if (mounted) Navigator.pop(context, 'edited');
+  }
+
+  Future<void> editTodo() async {
+    setState(() => busy = true);
+    try {
+      final todo = await RepositoryScope.of(context).todos
+          .getTodo(event.todoId!);
       if (!mounted) return;
       setState(() => busy = false);
-      showSnack('Không dời được, thử lại nhé.');
+      final changed = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => TodoFormPage(todo: todo)),
+      );
+      if (changed == true && mounted) Navigator.pop(context, 'edited');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => busy = false);
+      showSnack('Không tải được việc cần làm, thử lại nhé.');
     }
   }
 
@@ -194,7 +237,7 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
     );
     if (!mounted || result == null) return;
     if (result == EditSubjectSheet.delete) {
-      delete();
+      await delete(scopeResolved: true);
       return;
     }
     if (result is! SubjectDraft) return;
@@ -221,12 +264,22 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
     }
   }
 
-  Future<void> delete() async {
+  Future<void> delete({bool scopeResolved = false}) async {
+    var onlyOccurrence = false;
+    if (isRecurring && !scopeResolved) {
+      final scope = await chooseScope(classEvent: isClass);
+      if (scope == null || !mounted) return;
+      onlyOccurrence = scope;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
-          isClass ? 'Xóa môn này khỏi cả học kỳ?' : 'Xóa sự kiện này?',
+          isClass && !onlyOccurrence
+              ? 'Xóa môn này khỏi cả học kỳ?'
+              : onlyOccurrence
+              ? 'Xóa buổi này?'
+              : 'Xóa sự kiện này?',
         ),
         content: Text(event.title),
         actions: [
@@ -244,11 +297,16 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
     if (ok != true || !mounted) return;
     setState(() => busy = true);
     try {
-      if (isClass) {
+      if (isClass && !onlyOccurrence) {
         await RepositoryScope.of(context).timetable
             .deleteSubject(event.subjectId!);
       } else {
-        await widget.repo.deleteEvent(event.id);
+        await widget.repo.deleteEvent(
+          event.id,
+          occurrenceStart: onlyOccurrence
+              ? (event.occurrenceStart ?? event.startAt)
+              : null,
+        );
       }
       if (!mounted) return;
       Navigator.pop(context, 'deleted');
@@ -347,7 +405,7 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                         icon: Icons.edit_outlined,
                         leadingIcon: true,
                         color: AppColors.white,
-                        onPressed: busy ? null : (isClass ? editSubject : move),
+                        onPressed: busy ? null : edit,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -364,9 +422,7 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                 )
               else
                 Text(
-                  event.kind == EventKind.classSession
-                      ? 'Tiết học sửa trong thời khóa biểu nhé.'
-                      : 'Sự kiện lặp lại chưa sửa được ở đây.',
+                  'Sự kiện này chưa thể sửa ở đây.',
                   style: AppTypography.label.copyWith(
                     color: AppColors.inkMuted,
                   ),

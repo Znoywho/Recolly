@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
-import 'todo_list_page.dart';
+import '../../widgets/edit_fields.dart';
+import 'todo_list_page.dart'
+    show TopBar, categoryName, priorityName, priorityColor;
 
 // Figma "Việc cần làm – Thêm / Sửa" (308:150).
 // Create (todo == null, can be prefilled from a voice draft) or edit.
@@ -24,12 +26,12 @@ class TodoFormPage extends StatefulWidget {
 
 class _TodoFormPageState extends State<TodoFormPage> {
   final titleCtrl = TextEditingController();
-  final minutesCtrl = TextEditingController();
   TodoCategory category = TodoCategory.study;
   Priority priority = Priority.medium;
   DateTime? date;
   TimeOfDay time = const TimeOfDay(hour: 23, minute: 59);
   String? description;
+  int? difficulty;
   bool saving = false;
 
   bool get isEdit => widget.todo != null;
@@ -42,9 +44,11 @@ class _TodoFormPageState extends State<TodoFormPage> {
     if (t != null) {
       fill(t.title, t.category, t.priority, t.deadlineAt, t.estimatedMinutes);
       description = t.description;
+      difficulty = t.difficulty;
     } else if (d != null) {
       fill(d.title, d.category, d.priority, d.deadlineAt, d.estimatedMinutes);
       description = d.description;
+      difficulty = d.difficulty;
     }
   }
 
@@ -56,7 +60,7 @@ class _TodoFormPageState extends State<TodoFormPage> {
     int? minutes,
   ) {
     titleCtrl.text = title;
-    minutesCtrl.text = minutes?.toString() ?? '';
+    minutesValue = minutes;
     category = c;
     priority = p;
     final local = deadline?.toLocal();
@@ -69,7 +73,6 @@ class _TodoFormPageState extends State<TodoFormPage> {
   @override
   void dispose() {
     titleCtrl.dispose();
-    minutesCtrl.dispose();
     super.dispose();
   }
 
@@ -77,37 +80,13 @@ class _TodoFormPageState extends State<TodoFormPage> {
       ? null
       : DateTime(date!.year, date!.month, date!.day, time.hour, time.minute);
 
-  Future<void> pickDate() async {
-    FocusScope.of(context).unfocus();
-    final now = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      initialDate: date ?? now,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 2),
-    );
-    if (d != null) setState(() => date = d);
-  }
-
-  Future<void> pickTime() async {
-    FocusScope.of(context).unfocus();
-    final t = await showTimePicker(context: context, initialTime: time);
-    if (t != null) {
-      setState(() {
-        time = t;
-        // A time without a day means today
-        date ??= DateUtils.dateOnly(DateTime.now());
-      });
-    }
-  }
-
   Future<void> save() async {
     final title = titleCtrl.text.trim();
     if (title.isEmpty) {
       showError('Nhập tên việc trước nhé');
       return;
     }
-    final minutes = int.tryParse(minutesCtrl.text.trim());
+    final minutes = int.tryParse(minutesValue?.toString() ?? '');
 
     setState(() => saving = true);
     final repo = RepositoryScope.of(context).todos;
@@ -121,6 +100,8 @@ class _TodoFormPageState extends State<TodoFormPage> {
             priority: priority,
             deadlineAt: Nullable(deadline),
             estimatedMinutes: Nullable(minutes),
+            difficulty: Nullable(difficulty),
+            description: Nullable(widget.todo!.description),
           ),
         );
       } else {
@@ -132,6 +113,7 @@ class _TodoFormPageState extends State<TodoFormPage> {
             priority: priority,
             deadlineAt: deadline,
             estimatedMinutes: minutes,
+            difficulty: difficulty,
           ),
         );
       }
@@ -157,31 +139,14 @@ class _TodoFormPageState extends State<TodoFormPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Widget label(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.xs, top: AppSpacing.md),
-    child: Text(text, style: AppTypography.label),
-  );
-
-  Widget pickBox(String text, IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadii.inputAll,
-      child: InputDecorator(
-        decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          suffixIcon: Icon(icon, size: 20),
-        ),
-        child: Text(text, maxLines: 1, style: AppTypography.body),
-      ),
-    );
-  }
+  int? minutesValue;
 
   @override
   Widget build(BuildContext context) {
     final d = date;
+    final deadlineValue = d == null
+        ? null
+        : DateTime(d.year, d.month, d.day, time.hour, time.minute);
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -198,9 +163,9 @@ class _TodoFormPageState extends State<TodoFormPage> {
               isEdit ? 'Sửa việc cần làm' : 'Thêm việc cần làm',
               style: AppTypography.title,
             ),
-            label('Tên việc'),
+            const FieldLabel('Tên việc'),
             TextField(controller: titleCtrl),
-            label('Loại'),
+            const FieldLabel('Loại'),
             Wrap(
               spacing: AppSpacing.xs,
               runSpacing: AppSpacing.xs,
@@ -213,7 +178,7 @@ class _TodoFormPageState extends State<TodoFormPage> {
                   ),
               ],
             ),
-            label('Mức ưu tiên'),
+            const FieldLabel('Mức ưu tiên'),
             Wrap(
               spacing: AppSpacing.xs,
               children: [
@@ -226,51 +191,30 @@ class _TodoFormPageState extends State<TodoFormPage> {
                   ),
               ],
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      label('Ngày hạn'),
-                      pickBox(
-                        d == null
-                            ? 'Chưa chọn'
-                            : '${two(d.day)}/${two(d.month)}/${d.year}',
-                        Icons.calendar_today_outlined,
-                        pickDate,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      label('Giờ hạn'),
-                      pickBox(
-                        '${two(time.hour)}:${two(time.minute)}',
-                        Icons.schedule,
-                        pickTime,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            DateTimeField(
+              label: 'Hạn chót',
+              value: deadlineValue,
+              clearLabel: 'Bỏ hạn',
+              onChanged: (value) => setState(() {
+                date = value == null ? null : DateUtils.dateOnly(value);
+                if (value != null) time = TimeOfDay.fromDateTime(value);
+              }),
             ),
-            if (d != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => setState(() => date = null),
-                  child: const Text('Bỏ hạn'),
-                ),
-              ),
-            label('Thời gian làm (phút)'),
-            TextField(
-              controller: minutesCtrl,
-              keyboardType: TextInputType.number,
+            MinutesField(
+              value: minutesValue,
+              onChanged: (value) => setState(() => minutesValue = value),
+            ),
+            const FieldLabel('Độ khó'),
+            Wrap(
+              spacing: AppSpacing.xs,
+              children: [
+                for (var level = 1; level <= 5; level++)
+                  TodoChip(
+                    label: '$level',
+                    selected: difficulty == level,
+                    onTap: () => setState(() => difficulty = level),
+                  ),
+              ],
             ),
             const SizedBox(height: AppSpacing.lg),
             Row(
