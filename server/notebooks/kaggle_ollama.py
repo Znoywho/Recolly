@@ -21,6 +21,8 @@
 # - Accelerator: **GPU T4 x2**
 # - Internet: **On** (needs a phone-verified Kaggle account)
 #
+# Optional (Add-ons > Secrets, attach to this notebook): `NGROK_AUTHTOKEN` + `NGROK_DOMAIN` (free ngrok account, dashboard > Domains) give the speech server a fixed URL; `ASR_TOKEN` keeps its token fixed. Without them, both use random Cloudflare quick tunnels.
+#
 # Then *Run All*. The last cells print the public URL to put in the server's `.env`.
 #
 # **Warning:** Ollama has no authentication. Anyone with the tunnel URL can use the model, so stop the session when the demo is over. The speech server checks a random token made each session (`ASR_TOKEN`). Never commit this notebook with its outputs: they contain the URLs and the token.
@@ -45,6 +47,22 @@ ASR_GPU = "1"  # second T4; Ollama keeps its model on the first one
 ASR_SERVER_PATH = "/kaggle/working/asr_server.py"
 ASR_LOG_PATH = "/kaggle/working/asr_server.log"
 ASR_TUNNEL_LOG_PATH = "/kaggle/working/cloudflared_asr.log"
+NGROK_LOG_PATH = "/kaggle/working/ngrok_asr.log"
+
+
+def read_kaggle_secret(name: str) -> str | None:
+    """Return a Kaggle secret (Add-ons > Secrets), or None when it is not set or not attached."""
+    try:
+        from kaggle_secrets import UserSecretsClient
+        return UserSecretsClient().get_secret(name).strip()  # a pasted secret often carries a trailing newline
+    except Exception:
+        return None
+
+
+# Optional Kaggle secrets. With NGROK_AUTHTOKEN + NGROK_DOMAIN the speech server gets a fixed URL,
+# and with ASR_TOKEN its token stays the same too, so the server .env needs no edit per session.
+NGROK_AUTHTOKEN = read_kaggle_secret("NGROK_AUTHTOKEN")
+NGROK_DOMAIN = read_kaggle_secret("NGROK_DOMAIN")  # e.g. "abc-123.ngrok-free.app"
 
 
 # %% [markdown]
@@ -79,8 +97,17 @@ def start_ollama_server() -> subprocess.Popen:
     environment["OLLAMA_HOST"] = f"0.0.0.0:{OLLAMA_PORT}"
     environment["OLLAMA_MAX_LOADED_MODELS"] = str(len(MODEL_NAMES))  # keep every model in VRAM
     environment["OLLAMA_KEEP_ALIVE"] = "-1"  # never unload a model between requests
-    log_file = open(OLLAMA_LOG_PATH, "w")
+    log_file = open(OLLAMA_LOG_PATH, "a")  # "w" would wipe the log of a server that is still running
     return subprocess.Popen(["ollama", "serve"], env=environment, stdout=log_file, stderr=log_file)
+
+
+def server_answers(url: str) -> bool:
+    """Return True when GET `url` succeeds, i.e. that server is already up."""
+    try:
+        urllib.request.urlopen(url, timeout=5)
+        return True
+    except OSError:
+        return False
 
 
 def wait_until_server_is_ready(timeout_seconds: int = 60) -> None:
@@ -95,7 +122,9 @@ def wait_until_server_is_ready(timeout_seconds: int = 60) -> None:
     raise RuntimeError(f"Ollama did not start, see {OLLAMA_LOG_PATH}")
 
 
-ollama_process = start_ollama_server()
+# A re-run must not start a second copy: it loses the port, exits, and `ollama_process` would point at it
+if not server_answers(f"{OLLAMA_URL}/api/tags"):
+    ollama_process = start_ollama_server()
 wait_until_server_is_ready()
 print("Ollama server is running")
 
@@ -241,7 +270,9 @@ class AsrHandler(BaseHTTPRequestHandler):
 ThreadingHTTPServer(("0.0.0.0", int(os.environ["ASR_PORT"])), AsrHandler).serve_forever()
 """
 
-ASR_TOKEN = secrets.token_urlsafe(24)  # new every session
+# Kept on a cell re-run: the speech server already running still checks the old token
+if "ASR_TOKEN" not in globals():
+    ASR_TOKEN = read_kaggle_secret("ASR_TOKEN") or secrets.token_urlsafe(24)  # random each session without the secret
 
 
 def start_asr_server() -> subprocess.Popen:
@@ -250,7 +281,7 @@ def start_asr_server() -> subprocess.Popen:
         script_file.write(ASR_SERVER_CODE)
     environment = dict(os.environ, CUDA_VISIBLE_DEVICES=ASR_GPU, ASR_MODEL=ASR_MODEL_NAME,
                        ASR_TOKEN=ASR_TOKEN, ASR_PORT=str(ASR_PORT))
-    log_file = open(ASR_LOG_PATH, "w")
+    log_file = open(ASR_LOG_PATH, "a")
     return subprocess.Popen(["python", ASR_SERVER_PATH], env=environment, stdout=log_file, stderr=log_file)
 
 
@@ -268,8 +299,9 @@ def wait_until_asr_is_ready(timeout_seconds: int = 600) -> None:
     raise RuntimeError(f"Speech server did not start, see {ASR_LOG_PATH}")
 
 
-asr_process = start_asr_server()
-wait_until_asr_is_ready()
+if not server_answers(f"http://localhost:{ASR_PORT}/health"):  # same re-run guard as Ollama
+    asr_process = start_asr_server()
+    wait_until_asr_is_ready()
 print(f"Speech server is running ({ASR_MODEL_NAME})")
 
 # %% [markdown]
@@ -326,8 +358,35 @@ def start_tunnel_with_retry(port: int, log_path: str, attempts: int = 5,
             wait_seconds *= 2
 
 
+def start_ngrok_tunnel(port: int, domain: str, authtoken: str, log_path: str,
+                       timeout_seconds: int = 60) -> tuple[subprocess.Popen, str]:
+    """Start an ngrok tunnel on the account's fixed dev domain and wait until GET /health answers through it."""
+    log_file = open(log_path, "w")
+    environment = dict(os.environ, NGROK_AUTHTOKEN=authtoken)  # env, not argv, so it stays out of the process list
+    command = ["/kaggle/working/ngrok", "http", str(port), f"--url=https://{domain}", "--log=stdout"]
+    process = subprocess.Popen(command, env=environment, stdout=log_file, stderr=log_file)
+    url = f"https://{domain}"
+    deadline = time.time() + timeout_seconds
+    while time.time() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"ngrok stopped, see {log_path}")
+        try:
+            urllib.request.urlopen(f"{url}/health", timeout=5)
+            return process, url
+        except OSError:
+            time.sleep(2)
+    process.terminate()
+    raise RuntimeError(f"ngrok URL did not answer, see {log_path}")
+
+
+# Ollama has no auth, so it stays on a random quick-tunnel URL; the token-protected speech server gets the fixed one.
 tunnel_process, public_url = start_tunnel_with_retry(OLLAMA_PORT, TUNNEL_LOG_PATH)
-asr_tunnel_process, asr_public_url = start_tunnel_with_retry(ASR_PORT, ASR_TUNNEL_LOG_PATH)
+if NGROK_AUTHTOKEN and NGROK_DOMAIN:
+    !wget -q https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz -O /tmp/ngrok.tgz
+    !tar -xzf /tmp/ngrok.tgz -C /kaggle/working
+    asr_tunnel_process, asr_public_url = start_ngrok_tunnel(ASR_PORT, NGROK_DOMAIN, NGROK_AUTHTOKEN, NGROK_LOG_PATH)
+else:
+    asr_tunnel_process, asr_public_url = start_tunnel_with_retry(ASR_PORT, ASR_TUNNEL_LOG_PATH)
 
 # `restart` keeps the old container and its old env; `up -d` recreates it with the new .env
 print("Put these lines in the Recolly server .env, then: docker compose up -d server voice-worker\n")
@@ -346,13 +405,14 @@ print("# Timetable OCR runs on Gemini: set OCR_PROVIDER=gemini and GEMINI_API_KE
 
 # %%
 def keep_session_alive(check_interval_seconds: int = 60) -> None:
-    """Print a heartbeat forever and raise if the server or the tunnel has stopped."""
+    """Print a heartbeat forever and raise if a server or a tunnel has stopped."""
     while True:
-        if ollama_process.poll() is not None:
+        # Servers are asked over HTTP: their Popen handle may be lost after a cell re-run
+        if not server_answers(f"{OLLAMA_URL}/api/tags"):
             raise RuntimeError(f"Ollama stopped, see {OLLAMA_LOG_PATH}")
         if tunnel_process.poll() is not None:
             raise RuntimeError(f"Tunnel stopped, see {TUNNEL_LOG_PATH}")
-        if asr_process.poll() is not None:
+        if not server_answers(f"http://localhost:{ASR_PORT}/health"):
             raise RuntimeError(f"Speech server stopped, see {ASR_LOG_PATH}")
         if asr_tunnel_process.poll() is not None:
             raise RuntimeError(f"Speech tunnel stopped, see {ASR_TUNNEL_LOG_PATH}")

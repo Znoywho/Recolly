@@ -433,6 +433,17 @@ void main() {
       });
       expect(quote.source, QuoteSource.fallback);
       expect(quote.context, QuoteContext.deadline);
+      // What the server sends for an AI quote; failing here made Home show
+      // only the fallback text
+      expect(
+        Quote.fromJson({
+          'text': 'U là trời, ngủ sớm đi bestie.',
+          'author': null,
+          'source': 'llm',
+          'context': 'general',
+        }).source,
+        QuoteSource.llm,
+      );
     });
   });
 
