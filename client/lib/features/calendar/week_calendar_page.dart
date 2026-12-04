@@ -843,9 +843,27 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                       SizedBox(
                         width: hourLabelWidth,
                         child: Transform.translate(
-                          offset: const Offset(0, -8),
+                          offset: const Offset(0, -9),
+                          // A page-coloured pill under the hour, so the
+                          // striped bands run around it instead of over it
                           child: h < lastHour
-                              ? Text('${h}h', style: AppTypography.label)
+                              ? Align(
+                                  alignment: Alignment.topLeft,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.cream,
+                                      borderRadius: AppRadii.pillAll,
+                                    ),
+                                    child: Text(
+                                      '${h}h',
+                                      style: AppTypography.label,
+                                    ),
+                                  ),
+                                )
                               : null,
                         ),
                       ),
