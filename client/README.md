@@ -1,17 +1,33 @@
-# client
+# Recolly Flutter app
 
-A new Flutter project.
+Ứng dụng Flutter cho Android. Cấu hình mặc định dùng dữ liệu mẫu, nên có thể mở và xem các màn hình mà không cần backend.
 
-## Getting Started
+## Chạy bằng mock data
 
-This project is a starting point for a Flutter application.
+```bash
+cd client
+flutter pub get
+flutter run
+```
 
-A few resources to get you started if this is your first Flutter project:
+`USE_MOCK_API` mặc định là `true`. Các mock repositories nằm trong `lib/data/repositories/mock_repositories.dart`.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Chạy với backend
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Khởi động API theo hướng dẫn ở [README gốc](../README.md#-chạy-nhanh), rồi chạy app trên Android Emulator:
+
+```bash
+cd client
+flutter run \
+  --dart-define=USE_MOCK_API=false \
+  --dart-define=API_BASE_URL=http://10.0.2.2:8765/api/v1 \
+  --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-oauth-client-id>.apps.googleusercontent.com
+```
+
+`10.0.2.2` là địa chỉ máy host nhìn từ Android Emulator. Nếu chạy trên điện thoại thật, thay bằng địa chỉ LAN của máy chạy API hoặc URL tunnel đang hoạt động. `GOOGLE_SERVER_CLIENT_ID` phải là Web OAuth client ID tương ứng với cấu hình backend để Google Sign-In trả server auth code.
+
+`API_BASE_URL` mặc định là `http://10.0.2.2:8765/api/v1`; `USE_MOCK_API` và các giá trị build-time khác được khai báo trong [`lib/data/api/api_config.dart`](lib/data/api/api_config.dart).
+
+## Ảnh màn hình
+
+Ảnh chụp dữ liệu mẫu (sáng và tối) nằm ở [`../docs/screenshots/`](../docs/screenshots/) và được trình bày trong [README gốc](../README.md#-ảnh-màn-hình).

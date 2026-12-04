@@ -71,7 +71,7 @@ services:
     volumes:
       - voice-audio:/data/voice
 
-  calendar-maintenance:  # two-way Google Calendar: renew webhook channels, pull when no channel is alive (daily)
+  calendar-maintenance:  # retry pending/error app → Google Calendar pushes once a day
     <<: *app
     container_name: recolly-calendar-maintenance-container
     command: python -m app.jobs.calendar_maintenance --loop
@@ -86,7 +86,7 @@ services:
       - "127.0.0.1:8888:8080"  # this machine only, never expose the socket-backed UI to the network
     restart: unless-stopped
 
-  tunnel:  # public HTTPS for Google Calendar webhooks: `docker compose --profile tunnel up`
+  tunnel:  # optional public API tunnel for demos/debugging; Calendar sync does not use webhooks
     image: cloudflare/cloudflared:2026.11.1
     container_name: recolly-tunnel-container
     command: tunnel --no-autoupdate --url http://server:8765  # quick tunnel: new trycloudflare URL every start

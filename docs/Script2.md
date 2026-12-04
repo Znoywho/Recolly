@@ -1,76 +1,46 @@
-RECOLLY
-Recolly điều hòa lịch trình sinh hoạt cho sinh viên, cân bằng giữa việc học và nghỉ ngơi
+# Kịch bản demo Recolly
 
-I.
+Thời lượng gợi ý: 5–7 phút. Dùng tài khoản và dữ liệu thử nghiệm; không chiếu thông tin lịch cá nhân.
 
-TỔNG QUAN
+## 1. Mở đầu — Home
 
-Recolly là ứng dụng di động giúp cho sinh viên tự xếp lịch học, ôn thi và thời gian nghỉ ngơi theo
+“Recolly giúp sinh viên sắp xếp lịch học, việc cần làm và thời gian nghỉ theo nhịp sinh học. Home tóm tắt lịch hôm nay, mức tỉnh táo, giấc ngủ và việc sắp tới.”
 
-nhịp sinh học cá nhân
+Chỉ vào thẻ nhịp sinh học/mascot và câu động viên. Nhấn mạnh đây là ước tính hỗ trợ lập kế hoạch, không phải chẩn đoán sức khỏe.
 
-Giải quyết: Sinh viên học theo tín chỉ thì thay đổi theo từng kỳ, thường phải nhập thủ công vào vào
-Google calendar để có thể đồng bộ phần mềm của trường. Và cũng phải tự quản lí lịch sinh hoạt, ôn thi,
-giờ ngủ. Khi lịch học dày, giấc ngủ là thứ bị hy sinh đầu tiên mà không có công cụ nào cảnh báo.
+## 2. Nhịp sinh học và lịch tuần
 
-Mục tiêu: Người dùng chụp ảnh thời khóa biểu và nhận lại lịch đã chuẩn hóa. Hệ thống ước tính nợ
-giấc ngủ cùng mức tỉnh táo trong ngày bằng mô hình hai quá trình điều hòa giấc ngủ của Borbély, sau
-đó tự xếp giờ ôn thi và giờ nghỉ vào các khung giờ phù hợp và đưa lên Google Calendar.
+Mở **Biorhythm**, chỉ đường tỉnh táo, giờ vàng và giờ trũng. Sang **Lịch** để xem các dải giờ này cùng lớp, deadline và sự kiện.
 
-II.
+Kéo một khối học đến khung giờ mới. Chỉ vào chip thời gian xem trước khi thả, rồi mở chi tiết để cho thấy thời gian và ghi chú đã đổi. Với lịch lặp, sửa một buổi chỉ tác động lần đó; chọn cả chuỗi để sửa mọi lần.
 
-Các tính năng chính:
+## 3. Nhập lịch học và việc cần làm
 
-• Module 1: Đồng bộ lịch trình - Tích hợp Google calendar để đồng bộ thời khỏa biểu và các sự
+Mở nút **+**. Có thể thêm lịch thủ công, nhập lời nhắc bằng giọng nói hoặc quét ảnh thời khóa biểu. Ở luồng quét, người dùng xem lại kết quả rồi sửa môn học trước khi lưu.
 
-kiện
+Mở danh sách todo và form tạo việc. Giải thích khác biệt: deadline nhắc việc cần hoàn thành; todo có giờ bắt đầu/kết thúc cố định mới xuất hiện như một sự kiện trên lịch.
 
-• Module 2: Sleep debt - Theo dõi Nhịp sinh học: Khả năng nhận thức, mức độ tập trung và tỉnh
-táo của người dùng duy trì mức độ tĩnh trong suốt cả ngày (Sử dụng Two-process of sleep
-regulation của Borbély)
+## 4. Theo dõi giấc ngủ
 
-• Module 3: Giao diện trực quan và thông báo nhắc nhở người dùng và động lực cho sinh viên.
-Sinh viên sẽ luôn được nhắc nhở việc giấc ngủ và các deadline sắp tới và thông báo tiến độ hộ
-học nhầm khích lệ sinh viên bằng các câu quote
+Mở **Ngủ**, xem nhật ký và nợ ngủ. Thêm một giấc ngủ thủ công để minh họa dữ liệu người dùng nhập. Recolly dùng lịch sử để trình bày nhịp ngủ và mức tỉnh táo dự kiến.
 
-• Module 4: Nhập thời khoá biểu và lời nhắc nhanh chóng. Cho phép người dùng nhập các ảnh
+## 5. Google Calendar: xem trước rồi chọn đẩy
 
-thời khóa biểu xuất dữ liệu ra các lịch trình khóa biểu tự động
-◦ Mô hình nhận diện văn bản tiếng việt Vintern-1B-v3_5
-◦ Nhận biết giọng nói: PhoWhisper
-Công nghệ sử dụng
+Mở **Cá nhân → Google Calendar**. Giải thích luồng hiện tại là một chiều từ Recolly lên Google; app có thể đọc giờ bận để phát hiện trùng nhưng không nhập sự kiện Google về lịch Recolly.
 
-III.
+Mở danh sách sự kiện chờ đẩy. Chỉ ra hai trường hợp:
 
-• Mobile:Flutter
-• Backend: FastAPI (Python)
-• Database: PostgreSQL
-• Lịch: Google Calendar API (OAuth 2.0)
-• Xếp lịch: OR-Tools CP-SAT
-• AI/ NLP/ CV: Vintern, PhoWhisper (ASR), Google Gemini (LLM)
+- Khối ôn tập do bộ xếp lịch tạo bị giờ bận đè lên có thể được xếp lại.
+- Lớp học hoặc sự kiện cố định bị trùng cần người dùng chọn đẩy, dời hoặc bỏ qua.
 
-IV.
+Chọn sự kiện muốn đưa lên Google. Các sự kiện đã có trước khi kết nối không tự đẩy; người dùng xem trước và chọn chúng tại bước này.
 
-Các giai đoạn triển khai:
+## 6. Kết thúc
 
-Giai đoạn 1:
+“Recolly kết hợp nhịp sinh học, lịch học và việc cá nhân để giúp sinh viên chọn thời điểm học/nghỉ phù hợp. Người dùng vẫn quyết định sự kiện nào sẽ được đẩy và cách xử lý giờ trùng.”
 
-• Xếp giờ ôn thi và nghỉ bằng CP-SAT, dựa trên mô hình Process S/C đơn giản.
-• Đẩy lịch lên Google Calendar theo một chiều.
-• Giải quyết các ràng buộc khi thực hiện todo-list cho mỗi thời gian vàng và so sánh với thời
+### Chuẩn bị kỹ thuật
 
-khóa biểu
-
-• Chụp ảnh thời khóa biểu và trích xuất dữ liệu.
-• Người dùng kiểm tra, chỉnh lại kết quả.
-
-Giai đoạn 2:
-
-• Thông báo nhắc giấc ngủ và deadline.
-• Đồng bộ hai chiều với Google Calendar.
-• Nhập bằng giọng nói (PhoWhisper).
-
-Giai đoạn 3:
-
-• LLM quote (hoặc dùng bản câu có sẵn, đơn giản).
-
+- Demo UI không cần backend: app mặc định dùng mock repositories. Ảnh chụp giao diện nằm trong thư mục [`screenshots/`](screenshots/).
+- Demo với server: xem lệnh chạy app ở [`../client/README.md`](../client/README.md) và cấu hình backend ở [`../README.md`](../README.md).
+- Nếu cần gọi Google thật, dùng tài khoản/lịch thử nghiệm và kiểm tra scope OAuth trước buổi demo. Không chiếu access token, refresh token hoặc thông tin tài khoản cá nhân.

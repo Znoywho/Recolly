@@ -16,6 +16,7 @@
 - [Giới thiệu](#-giới-thiệu)
 - [Vấn đề & mục tiêu](#-vấn-đề--mục-tiêu)
 - [Tính năng chính](#-tính-năng-chính)
+- [Ảnh màn hình](#-ảnh-màn-hình)
 - [Công nghệ sử dụng](#-công-nghệ-sử-dụng)
 - [Kiến trúc hệ thống](#-kiến-trúc-hệ-thống)
 - [Lộ trình triển khai](#-lộ-trình-triển-khai)
@@ -56,7 +57,7 @@ Chưa có Kaggle hay Gemini thì server vẫn chạy, chỉ các tính năng AI 
 
 **Recolly** là ứng dụng di động giúp sinh viên tự động xếp lịch học, ôn thi và thời gian nghỉ ngơi theo **nhịp sinh học cá nhân**.
 
-Người dùng chỉ cần chụp ảnh thời khóa biểu; Recolly trích xuất dữ liệu, ước tính mức tỉnh táo trong ngày, tự xếp giờ ôn thi – giờ nghỉ vào các khung giờ phù hợp và đưa lên Google Calendar.
+Người dùng có thể chụp ảnh thời khóa biểu; Recolly trích xuất dữ liệu, ước tính mức tỉnh táo trong ngày, tự xếp giờ ôn thi – giờ nghỉ vào các khung giờ phù hợp và cho phép chọn lịch để đẩy lên Google Calendar.
 
 **Đối tượng:** sinh viên học theo hệ tín chỉ.
 
@@ -80,8 +81,12 @@ Người dùng chỉ cần chụp ảnh thời khóa biểu; Recolly trích xu�
 
 ## ✨ Tính năng chính
 
-### 🗓️ Module 1: Đồng bộ lịch trình
-Tích hợp Google Calendar để đồng bộ thời khóa biểu và các sự kiện.
+### 🗓️ Module 1: Lịch học, lịch cá nhân và Google Calendar
+- Xem lịch tuần cùng các giờ vàng, giờ trũng và sự kiện; kéo thả để dời sự kiện.
+- Sửa hoặc xóa một buổi của lịch lặp, hoặc áp dụng cho cả chuỗi / học kỳ.
+- Đẩy thay đổi từ Recolly lên Google Calendar. Có thể tắt đồng bộ; sự kiện lưu trước khi kết nối được chọn riêng trước khi đẩy.
+- Trước khi đẩy lịch cũ, Recolly kiểm tra giờ bận trên Google. Khối ôn/nghỉ do bộ xếp lịch tạo có thể được xếp lại; sự kiện cố định được đưa ra để người dùng chọn đẩy, dời hoặc bỏ qua.
+- Google Calendar không đẩy nội dung sự kiện ngược vào Recolly. Recolly chỉ đọc giờ bận để xếp lịch và cảnh báo trùng.
 
 ### 😴 Module 2: Chronotype & nợ ngủ
 - Từ giờ ngủ ngày học và ngày nghỉ, xếp người dùng vào 1 trong 3 nhóm: 🦁 Sư tử, 🐻 Gấu, 🐺 Sói. Các nhóm này chỉ giúp dễ hiển thị, không phải chẩn đoán.
@@ -90,12 +95,57 @@ Tích hợp Google Calendar để đồng bộ thời khóa biểu và các sự
 - Nguồn của từng công thức, hằng số và phần nào còn là giả định của nhóm (ví dụ `KSS = 7.5 − 9·A`): [`docs/sleep-model.md`](docs/sleep-model.md).
 
 ### 🔔 Module 3: Giao diện trực quan, nhắc nhở & động lực
-- Nhắc giờ ngủ và các deadline sắp tới.
-- Thông báo tiến độ học tập kèm các câu quote khích lệ sinh viên.
+- Home tóm tắt lịch hôm nay, giờ ngủ, việc cần làm và mức tỉnh táo; mascot chronotype kèm câu động viên.
+- Theo dõi giấc ngủ và nợ ngủ; nhận nhắc giờ ngủ, deadline và sự kiện có giờ qua FCM khi đã cấu hình thiết bị.
 
 ### 📸 Module 4: Nhập thời khóa biểu & lời nhắc nhanh
-- Tải ảnh thời khóa biểu → hệ thống trích xuất môn học để người dùng xem lại rồi lưu (Google Gemini).
-- Nhập lời nhắc bằng giọng nói tiếng Việt (PhoWhisper).
+- Quét ảnh thời khóa biểu bằng Gemini, xem lại kết quả rồi sửa hoặc lưu môn học.
+- Nhập lời nhắc tiếng Việt bằng giọng nói (PhoWhisper + Qwen2.5); nếu dịch vụ nhận dạng đang tắt, bản ghi được giữ để thử lại.
+- Tạo và quản lý todo có deadline hoặc khung giờ cố định.
+
+## 📱 Ảnh màn hình
+
+Ảnh dùng dữ liệu mẫu, chụp trên Android. Màn đăng ký riêng không có vì ứng dụng hiện đăng nhập bằng Google.
+
+| Đăng nhập | Home | Biorhythm |
+|---|---|---|
+| <img src="docs/screenshots/02-login.png" width="180" alt="Đăng nhập"> | <img src="docs/screenshots/04-home.png" width="180" alt="Home"> | <img src="docs/screenshots/05-biorhythm.png" width="180" alt="Biorhythm"> |
+
+| Lịch tuần | Lịch buổi tối | Chi tiết sự kiện |
+|---|---|---|
+| <img src="docs/screenshots/06-calendar.png" width="180" alt="Lịch tuần"> | <img src="docs/screenshots/07-calendar-evening.png" width="180" alt="Lịch buổi tối"> | <img src="docs/screenshots/08-event-detail.png" width="180" alt="Chi tiết sự kiện"> |
+
+| Sửa sự kiện | Kéo để dời | Thêm lịch |
+|---|---|---|
+| <img src="docs/screenshots/09-event-edit.png" width="180" alt="Sửa sự kiện"> | <img src="docs/screenshots/10-drag.png" width="180" alt="Kéo để dời"> | <img src="docs/screenshots/11-add-sheet.png" width="180" alt="Thêm lịch"> |
+
+| Thêm thủ công | Nhập bằng giọng nói | Quét thời khóa biểu |
+|---|---|---|
+| <img src="docs/screenshots/11-add-manual.png" width="180" alt="Thêm thủ công"> | <img src="docs/screenshots/12-voice-input.png" width="180" alt="Nhập bằng giọng nói"> | <img src="docs/screenshots/13-timetable-import.png" width="180" alt="Quét thời khóa biểu"> |
+
+| Kết quả quét | Sửa môn học | Thêm môn học |
+|---|---|---|
+| <img src="docs/screenshots/15-timetable-result.png" width="180" alt="Kết quả quét"> | <img src="docs/screenshots/16-subject-edit.png" width="180" alt="Sửa môn học"> | <img src="docs/screenshots/17-subject-add.png" width="180" alt="Thêm môn học"> |
+
+| Danh sách todo | Form todo | Thông báo |
+|---|---|---|
+| <img src="docs/screenshots/18-todo-list.png" width="180" alt="Danh sách todo"> | <img src="docs/screenshots/19-todo-form.png" width="180" alt="Form todo"> | <img src="docs/screenshots/20-notifications.png" width="180" alt="Thông báo"> |
+
+| Ngủ | Ghi giấc ngủ | Cá nhân |
+|---|---|---|
+| <img src="docs/screenshots/21-sleep.png" width="180" alt="Ngủ"> | <img src="docs/screenshots/22-sleep-log.png" width="180" alt="Ghi giấc ngủ"> | <img src="docs/screenshots/24-personal.png" width="180" alt="Cá nhân"> |
+
+| Chọn giao diện | Google Calendar | Xem trước khi đẩy lịch |
+|---|---|---|
+| <img src="docs/screenshots/25-theme-picker.png" width="180" alt="Chọn giao diện"> | <img src="docs/screenshots/26-google-calendar.png" width="180" alt="Google Calendar"> | <img src="docs/screenshots/27-calendar-push.png" width="180" alt="Xem trước khi đẩy lịch"> |
+
+| Home · sáng | Home · tối | Lịch · tối |
+|---|---|---|
+| <img src="docs/screenshots/04-home.png" width="180" alt="Home sáng"> | <img src="docs/screenshots/04-home-dark.png" width="180" alt="Home tối"> | <img src="docs/screenshots/06-calendar-dark.png" width="180" alt="Lịch tối"> |
+
+| Ngủ · tối | Cá nhân · tối | |
+|---|---|---|
+| <img src="docs/screenshots/21-sleep-dark.png" width="180" alt="Ngủ tối"> | <img src="docs/screenshots/24-personal-dark.png" width="180" alt="Cá nhân tối"> | |
 
 ---
 
@@ -112,10 +162,9 @@ Tích hợp Google Calendar để đồng bộ thời khóa biểu và các sự
 | Nhận diện giọng nói (ASR) | [PhoWhisper-medium](https://huggingface.co/vinai/PhoWhisper-medium) trên GPU Kaggle |
 | LLM | Qwen2.5 chạy qua [Ollama](https://ollama.com) trên GPU Kaggle (giọng nói → todo, quote) |
 | Thông báo đẩy | Firebase Cloud Messaging (HTTP v1) |
-| Hạ tầng | Docker Compose, Redis (rate limit, chống gửi trùng), Cloudflare quick tunnel (webhook Google), ngrok (app kết nối server khi demo), [Dozzle](https://dozzle.dev) (xem log) |
+| Hạ tầng | Docker Compose, Redis (rate limit, chống gửi trùng), Cloudflare quick tunnel (AI trên Kaggle), ngrok (app kết nối server khi demo), [Dozzle](https://dozzle.dev) (xem log) |
 
-PhoWhisper và Qwen2.5 chạy trên GPU của Kaggle (notebook `server/notebooks/kaggle_ollama.ipynb`), server gọi qua tunnel
-Cloudflare; ảnh thời khoá biểu gửi tới Gemini. Máy chạy server không cần GPU hay `torch`.
+PhoWhisper và Qwen2.5 chạy trên GPU Kaggle (notebook `server/notebooks/kaggle_ollama.ipynb`), server gọi qua tunnel Cloudflare; ảnh thời khóa biểu gửi tới Gemini. Máy chạy server không cần GPU hay `torch`.
 
 ---
 
@@ -133,8 +182,8 @@ flowchart LR
         CRUD["TKB · Sự kiện · Todo · Nhật ký ngủ"]
         SLEEP["Two-Process Model S/C<br/>chronotype, nợ ngủ, độ tỉnh táo"]
         SCHED["Xếp lịch OR-Tools CP-SAT"]
-        SYNC["Đồng bộ Google Calendar 2 chiều"]
-        JOB["Job hằng ngày: gia hạn push, kéo dự phòng"]
+        SYNC["Đẩy lịch app → Google"]
+        JOB["Job hằng ngày: thử lại push lỗi"]
         VOICE["Giọng nói → bản nháp todo<br/>lưu ghi âm trước, luật thời gian"]
         WORKER["voice-worker: thử lại ghi âm<br/>khi Kaggle tắt"]
         REMIND["reminders: nhắc giờ ngủ, deadline"]
@@ -148,6 +197,7 @@ flowchart LR
     REDIS[("Redis")]
     FCM["Firebase Cloud Messaging"]
     GEM["Google Gemini"]
+    BUSY["Google busy-time lookup"]
 
     UI -->|REST + JWT| AUTH
     UI -->|REST| CRUD
@@ -158,7 +208,9 @@ flowchart LR
     SLEEP -->|đường tỉnh táo| SCHED
     CRUD -->|lịch học, deadline| SCHED
     SCHED -->|lịch đề xuất| SYNC
-    SYNC <-->|đẩy / kéo sự kiện, webhook| GCAL
+    SYNC -->|đẩy sự kiện| GCAL
+    GCAL -->|chỉ đọc giờ bận| BUSY
+    BUSY --> SCHED
     JOB --> SYNC
 
     VOICE -->|âm thanh, câu nói| KAGGLE
@@ -172,7 +224,7 @@ flowchart LR
     API --> REDIS
 ```
 
-Hợp đồng API nằm ở [`docs/openapi.yaml`](docs/openapi.yaml).
+Hợp đồng API nằm ở [`docs/openapi.yaml`](docs/openapi.yaml); tài liệu tóm tắt ở [`docs/api-v1.md`](docs/api-v1.md).
 
 Chi tiết từng pipeline:
 - 🎙️ Giọng nói → todo: [`docs/voice-pipeline.md`](docs/voice-pipeline.md)
@@ -184,37 +236,24 @@ Chi tiết từng pipeline:
 
 ## 🗺️ Lộ trình triển khai
 
-Bảng dưới đây chỉ nói về backend.
+Tình trạng dưới đây được đối chiếu với code và hợp đồng API ngày 2026-12-04.
 
-### Giai đoạn 1 – Lõi hệ thống
-
-| Tính năng | Backend |
-|---|---|
-| Xếp 3 con vật, đường năng lượng trong ngày | Đã có: `/chronotype/assess`, `/biorhythm` |
-| Nhật ký ngủ và nợ ngủ | Đã có: `/sleep-logs`, `/sleep-debt` |
-| Xếp giờ ôn thi và giờ nghỉ bằng CP-SAT, tránh thời khóa biểu, khung giờ bận (cả giờ bận trên Google Calendar) và giữ khoảng đệm trước deadline; bài cần tập trung cao vào giờ vàng, việc nhẹ vào giờ thấp ([`server/docs/scheduler.md`](server/docs/scheduler.md)) | Đã có: `/schedule/generate`, `/schedule/apply` |
-| Sự kiện và todo/deadline; báo trùng giờ và tự dời khối học CP-SAT bị đè; chỉ todo có giờ cố định mới thành sự kiện | Đã có: `/events`, `/todos` |
-| Đẩy lịch lên Google Calendar (tự động sau mỗi thay đổi, vào lịch "Recolly" riêng; người dùng chọn chế độ `off` / `push` / `two_way`) | Đã có: `/calendar/settings`, `/calendar/sync` |
-| Nhập và sửa thời khóa biểu thủ công | Đã có: `/timetable` |
-| Chụp ảnh thời khóa biểu và trích xuất dữ liệu | Đã có: `/ocr/timetable` (xem giai đoạn 2) |
-
-### Giai đoạn 2 – Mở rộng
+### Đã có
 
 | Tính năng | Backend |
 |---|---|
-| Thông báo nhắc giờ ngủ, deadline (trước 24 h và 2 h) và 15 phút trước khối học / todo có giờ | Đã có: service `reminders` (mỗi 5 phút) gửi push FCM, chống gửi trùng qua Redis |
-| Đồng bộ hai chiều với Google Calendar | Đã có: `/calendar/sync`, `/calendar/conflicts`, `/calendar/webhook`; sửa khác field thì tự gộp, cùng field thì theo `conflict_policy`; service `calendar-maintenance` gia hạn kênh push và kéo dữ liệu dự phòng mỗi ngày. Thiết kế: [`server/docs/calendar_sync.md`](server/docs/calendar_sync.md), kịch bản test: [`server/docs/sync_test_cases.md`](server/docs/sync_test_cases.md) |
-| Nhập bằng giọng nói → bản nháp todo | Đã có: `/voice/transcribe` (PhoWhisper + Qwen2.5 trên Kaggle; khi Ollama tắt thì chỉ dùng luật). **Ghi âm được lưu trước**: Kaggle tắt thì trả `202`, service `voice-worker` thử lại mỗi phút và gửi push `voice_ready`; xem trạng thái ở `/voice/jobs/{id}`. Chi tiết ở [`server/README.md`](server/README.md) |
-| OCR ảnh thời khoá biểu | Đã có: `POST /ocr/timetable` trả `202` ngay, Gemini đọc ảnh thành môn học; app hỏi `/ocr/jobs/{id}` mỗi ~2 s rồi lưu bằng `POST /timetable`. Không gọi được model thì job `failed` với `OCR_MODEL_ERROR`. Chi tiết ở [`docs/ocr-pipeline.md`](docs/ocr-pipeline.md) |
-| Giới hạn tần suất gọi API | Đã có: 120 request/phút mỗi người, riêng `/schedule/generate` 10/phút và tối đa 2 lần giải cùng lúc. Webhook Google `/calendar/webhook` cũng bị giới hạn 120/phút theo IP (IP của Google, dùng chung): ổn cho demo, cần xem lại khi nhiều người dùng |
+| Chronotype, nhịp sinh học, giờ vàng/trũng và nợ ngủ | `/chronotype/assess`, `/biorhythm`, `/sleep-debt` |
+| Nhật ký ngủ và hồ sơ sức khỏe | `/sleep-logs`, `/health-profile` |
+| Xếp giờ ôn/nghỉ bằng CP-SAT, xét thời khóa biểu, deadline và giờ bận Google; xếp lại khối scheduler khi cần ([`server/docs/scheduler.md`](server/docs/scheduler.md)) | `/schedule/generate`, `/schedule/apply` |
+| Sự kiện, lịch lặp, todo và cảnh báo giờ trùng; todo chỉ thành event khi có giờ bắt đầu/kết thúc cố định | `/events`, `/todos` |
+| Đồng bộ một chiều app → Google; G9 kiểm tra giờ bận và chọn sự kiện cũ trước khi đẩy; tự thử lại lỗi hằng ngày | `/calendar/status`, `/calendar/settings`, `/calendar/sync`, `/calendar/sync/check` |
+| OCR thời khóa biểu bằng Gemini, nhập giọng nói thành todo nháp, quote và nhắc nhở | `/ocr/*`, `/voice/*`, `/quotes/random`, reminders service |
+| App Flutter: Home, Calendar, Biorhythm, Sleep, Todo, nhập thời khóa biểu, thông báo, Personal và Google Calendar | `client/lib/features/` |
 
-### Giai đoạn 3 – Hoàn thiện
+### Còn theo dõi
 
-| Tính năng | Backend |
-|---|---|
-| Quote khích lệ | Đã có: `/quotes/random` (Qwen2.5 qua Ollama theo nợ ngủ và deadline; lỗi thì dùng câu có sẵn) |
-
-**Về app Flutter:** app đã có các màn hình Today, Biorhythm, Sleep, Todo (danh sách + form), Calendar (tuần, lịch đề xuất, chi tiết sự kiện), kết nối Google Calendar, nhập/quét thời khóa biểu, Personal và màn hình chào (`client/lib/features/`).
+- Hoàn thiện đăng ký token FCM và xử lý luồng mở app khi đăng ký thông báo lỗi (R40, issue #73).
+- Xác nhận cấp scope `calendar.app.created` trong luồng OAuth để tạo lịch Recolly riêng; nếu scope này chưa được cấp, Google Calendar đích có thể là `primary`.
 
 ---
 
@@ -247,14 +286,13 @@ docker compose up --build       # PostgreSQL ở cổng 5433, Redis ở 127.0.0.
 | `db`, `redis` | PostgreSQL 18, Redis 7 |
 | `server` | API FastAPI, cổng 8765 |
 | `reminders` | Nhắc giờ ngủ / deadline / 15 phút trước khối học, chạy mỗi 5 phút (`python -m app.jobs.send_reminders --loop`) |
-| `calendar-maintenance` | Mỗi ngày: gia hạn kênh webhook Google Calendar, kéo dự phòng khi không còn kênh (`python -m app.jobs.calendar_maintenance --loop`) |
+| `calendar-maintenance` | Mỗi ngày: thử lại event `pending` / `error` cho người dùng đã bật đồng bộ (`python -m app.jobs.calendar_maintenance --loop`) |
 | `voice-worker` | Thử lại các ghi âm lưu lúc Kaggle tắt (mỗi phút), xoá ghi âm sau 7 ngày (`python -m app.jobs.process_voice --loop`) |
 | `logs` | Dozzle, xem log mọi container: http://localhost:8888 (chỉ máy này) |
-| `tunnel` | Cloudflare tunnel cho webhook Google Calendar; chỉ chạy khi `docker compose --profile tunnel up` |
+| `tunnel` | Tunnel Cloudflare tùy chọn tới API để demo/debug; không tham gia đồng bộ Google Calendar (`docker compose --profile tunnel up`) |
 
 Ghi âm nằm trong volume `voice-audio` (không mất khi `docker compose down`; `down -v` thì mất cả DB).
 
-Service `reminders` không có key FCM thì chỉ ghi log.
 Không có key FCM thì nó chỉ ghi log. Muốn push thật tới điện thoại, tạo `docker-compose.override.yml`
 (đã gitignore, chỉ nằm trên máy bạn; không commit key):
 
@@ -328,8 +366,6 @@ ASR_TOKEN=<token của session Kaggle>
 PHOWHISPER_MODEL=vinai/PhoWhisper-medium
 VOICE_LLM_MODEL=qwen2.5:14b     # máy yếu: qwen2.5:7b và VOICE_REPAIR_TRANSCRIPT=0
 
-# Tùy chọn
-WEBHOOK_BASE_URL=<URL HTTPS công khai cho push của Google Calendar>
 ```
 
 Tạo `TOKEN_ENCRYPTION_KEY`:
@@ -387,7 +423,7 @@ Mở http://localhost:8888 và chọn container:
 | `recolly-server-container` | Mỗi request một dòng (`POST /api/v1/schedule/generate 200 812ms user:<id>`), đăng nhập, xếp lịch, đồng bộ Google, `Ollama … ok` / `ASR via … ok` |
 | `recolly-voice-worker-container` | `Voice run: {...}` mỗi phút |
 | `recolly-reminders-container` | `Push sent …`, `Reminders run: {...}` |
-| `recolly-tunnel-container` | URL webhook (khi bật `--profile tunnel`) |
+| `recolly-tunnel-container` | URL tunnel tới API (nếu bật profile `tunnel`) |
 
 Vàng = WARNING (lỗi 4xx, Kaggle không tới được), đỏ = ERROR (lỗi 5xx). Server không ghi nội dung câu nói, chỉ ghi độ dài.
 Chạy server bằng `uvicorn` (không Docker) thì log hiện ở terminal.
@@ -405,6 +441,8 @@ Chạy server bằng `uvicorn` (không Docker) thì log hiện ở terminal.
 | Kaggle: `Speech server crashed` | Chạy `!tail -n 30 /kaggle/working/asr_server.log` ở cell mới để xem nguyên nhân |
 | Kaggle: `nvidia-smi: not found` | Chưa chọn GPU T4 x2 trong *Session options* |
 | Giọng nói trả `202`, chưa có kết quả | Kaggle đang tắt; ghi âm đã được lưu và `voice-worker` thử lại mỗi phút |
+| App kẹt ở màn hình mở đầu sau đăng nhập | Kiểm tra đăng ký thiết bị FCM (R40, issue #73); cần xử lý lỗi đăng ký để app đi tiếp |
+| Thay đổi từ nhiều PR phụ thuộc nhau | Merge theo thứ tự: PR nền trước, rồi mới đến PR dựa trên nó |
 
 ---
 
