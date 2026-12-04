@@ -33,7 +33,8 @@ void main() {
 
     expect(find.byType(TodaySkeleton), findsNothing);
     expect(find.text('Lịch hôm nay'), findsOneWidget);
-    expect(find.text('Ngủ 7 đêm'), findsOneWidget);
+    expect(find.text('Giấc ngủ'), findsOneWidget);
+    expect(find.textContaining('nhắn bạn'), findsOneWidget);
     final card = tester.widget<AlertnessScoreCard>(
       find.byType(AlertnessScoreCard),
     );

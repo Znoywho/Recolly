@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/di/repository_scope.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/widgets.dart';
 import 'biorhythm_page.dart';
 import 'today_data.dart';
 import 'today_format.dart';
@@ -113,18 +114,8 @@ class _TodayContent extends StatelessWidget {
           onProfilePressed: onProfilePressed,
         ),
         const SizedBox(height: AppSpacing.md),
-        // The quote opens the day, before the numbers
-        QuoteCard(
-          text: data.quote?.text ?? QuoteCard.fallbackText,
-          onTap: () {
-            AppSounds.playHooray();
-            MotivationDialog.show(context);
-            // After the dialog, so the confetti falls on top of it.
-            ConfettiBurst.show(context);
-          },
-        ),
-        const SizedBox(height: AppSpacing.md),
-        // Alertness and sleep side by side, same height
+        // How you are → what Recolly says about it → what today holds.
+        // Alertness and sleep side by side, same height and same order.
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,6 +142,29 @@ class _TodayContent extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        QuoteCard(
+          text: data.quote?.text ?? QuoteCard.fallbackText,
+          animal: switch (data.chronotype) {
+            final chronotype? => MascotAnimal.of(chronotype),
+            null => MascotAnimal.bear,
+          },
+          nudge: TodayFormat.motivationNudge(
+            level: switch (overview.now.alertnessScore) {
+              final score? => TodayFormat.alertnessLevel(score),
+              null => null,
+            },
+            asleep: overview.now.asleep,
+            debtMinutes: overview.sleepDebt7dMinutes,
+            now: overview.now.time,
+          ),
+          onTap: () {
+            AppSounds.playHooray();
+            MotivationDialog.show(context);
+            // After the dialog, so the confetti falls on top of it.
+            ConfettiBurst.show(context);
+          },
         ),
         const SizedBox(height: AppSpacing.lg),
         Text('Lịch hôm nay', style: AppTypography.subtitle),

@@ -49,6 +49,29 @@ void main() {
     expect(TodayFormat.alertnessTrend([point(now, null)], now), isNull);
   });
 
+  test('the nudge follows the state, night first', () {
+    String nudge({
+      AlertnessLevel? level = AlertnessLevel.ok,
+      bool asleep = false,
+      int debt = 0,
+      int hour = 15,
+    }) => TodayFormat.motivationNudge(
+      level: level,
+      asleep: asleep,
+      debtMinutes: debt,
+      now: DateTime(2026, 12, 4, hour),
+    );
+    expect(nudge(hour: 23), startsWith('Khuya rồi'));
+    expect(nudge(asleep: true), startsWith('Khuya rồi'));
+    expect(nudge(debt: 180, level: AlertnessLevel.low), contains('nợ ngủ 3h'));
+    expect(
+      nudge(level: AlertnessLevel.low),
+      startsWith('Năng lượng đang thấp'),
+    );
+    expect(nudge(level: AlertnessLevel.high), contains('việc khó nhất'));
+    expect(nudge(level: null), startsWith('Cứ đều đặn'));
+  });
+
   test('golden hint says when, in plain words', () {
     BiorhythmWindow window(DateTime start, int hours) => BiorhythmWindow(
       start: start,

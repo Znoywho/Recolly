@@ -115,6 +115,31 @@ abstract final class TodayFormat {
     return 'Giờ vàng ${shortClock(start)} ${weekdayLabel(start)}';
   }
 
+  /// One line that ties the daily quote to how the person is right now,
+  /// first match wins: late night or asleep → short on sleep (> 2 h debt)
+  /// → low → peak → steady.
+  static String motivationNudge({
+    required AlertnessLevel? level,
+    required bool asleep,
+    required int debtMinutes,
+    required DateTime now,
+  }) {
+    if (asleep || now.hour >= 22 || now.hour < 5) {
+      return 'Khuya rồi, ngủ sớm để mai tỉnh táo hơn nha.';
+    }
+    if (debtMinutes > 120) {
+      return 'Bạn đang nợ ngủ ${duration(debtMinutes)}: tối nay ngủ sớm hơn '
+          'một chút là gỡ lại được.';
+    }
+    return switch (level) {
+      AlertnessLevel.low =>
+        'Năng lượng đang thấp: nghỉ 15 phút rồi quay lại, bạn sẽ làm tốt hơn.',
+      AlertnessLevel.high =>
+        'Đang là lúc đầu óc minh mẫn nhất: làm ngay việc khó nhất đi!',
+      _ => 'Cứ đều đặn từng chút một, bạn đang đi đúng hướng.',
+    };
+  }
+
   static String _partOfDay(DateTime time) => switch (time.hour) {
     < 11 => 'sáng',
     < 14 => 'trưa',

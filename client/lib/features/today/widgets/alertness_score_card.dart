@@ -1,13 +1,13 @@
-import 'dart:math' as math;
-
 import 'package:client/data/data.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../today_format.dart';
+import 'metric_tile_parts.dart';
 
-/// Card state from O1, plus the trend when today's biorhythm [points] are known.
+/// Card state from O1, plus today's curve and trend when the biorhythm
+/// [points] are known.
 AlertnessSnapshot alertnessSnapshotOf(
   HomeOverview overview, {
   List<BiorhythmPoint> points = const [],
@@ -22,6 +22,7 @@ AlertnessSnapshot alertnessSnapshotOf(
     goldenWindowLabel: peak == null ? null : TodayFormat.goldenHint(peak, at),
     isAsleep: overview.now.asleep,
     trend: TodayFormat.alertnessTrend(points, at),
+    curve: points,
   );
 }
 
@@ -49,6 +50,7 @@ final class AlertnessReady extends AlertnessSnapshot {
     this.goldenWindowLabel,
     this.isAsleep = false,
     this.trend,
+    this.curve = const [],
   });
 
   final int score;
@@ -57,6 +59,9 @@ final class AlertnessReady extends AlertnessSnapshot {
   final String? goldenWindowLabel;
   final bool isAsleep;
   final AlertnessTrend? trend;
+
+  /// Today's biorhythm samples, drawn as the mini chart.
+  final List<BiorhythmPoint> curve;
 }
 
 class AlertnessScoreCard extends StatelessWidget {
@@ -93,8 +98,8 @@ class AlertnessScoreCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Tỉnh táo · ước tính', style: AppTypography.label),
-          const SizedBox(height: AppSpacing.sm),
+          const TileHeader(icon: Icons.bolt_rounded, label: 'Tỉnh táo'),
+          const SizedBox(height: AppSpacing.xs),
           switch (snapshot) {
             AlertnessLoading() => const _LoadingContent(),
             AlertnessFailed(:final message) => _FailedContent(
@@ -185,6 +190,13 @@ class _ReadyContent extends StatelessWidget {
     AlertnessLevel.low => AppColors.coral,
   };
 
+  // Material icons: the app font has no arrow glyphs
+  static IconData trendIcon(AlertnessTrend trend) => switch (trend) {
+    AlertnessTrend.rising => Icons.trending_up_rounded,
+    AlertnessTrend.steady => Icons.trending_flat_rounded,
+    AlertnessTrend.falling => Icons.trending_down_rounded,
+  };
+
   @override
   Widget build(BuildContext context) {
     final level = TodayFormat.alertnessLevel(snapshot.score);
@@ -193,103 +205,49 @@ class _ReadyContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Center(
-          child: _ScoreRing(score: snapshot.score, color: levelColor(level)),
+        TileValue(
+          value: '${snapshot.score}%',
+          status: snapshot.isAsleep ? 'Đang ngủ' : level.title,
+          statusColor: levelColor(level),
         ),
+        Text('${level.hint} · ước tính', style: AppTypography.caption),
         const SizedBox(height: AppSpacing.sm),
-        Text(
-          snapshot.isAsleep ? 'Đang giờ ngủ' : '${level.title} · ${level.hint}',
-          style: AppTypography.label,
-        ),
-        if (trend != null && !snapshot.isAsleep) ...[
+        if (snapshot.curve.any((p) => p.alertnessScore != null)) ...[
+          _DayCurve(points: snapshot.curve, fill: levelColor(level)),
           const SizedBox(height: AppSpacing.xs),
-          _TrendChip(trend: trend),
         ],
-        if (golden != null) ...[
-          const SizedBox(height: AppSpacing.xxs),
-          _IconLine(icon: Icons.wb_sunny_outlined, text: golden),
-        ],
+        if (trend != null && !snapshot.isAsleep)
+          IconLine(icon: trendIcon(trend), text: 'Giờ tới: ${trend.label}'),
+        if (golden != null)
+          IconLine(icon: Icons.wb_sunny_outlined, text: golden),
       ],
     );
   }
 }
 
-/// Where alertness goes next hour, as a pill: arrow icon + words, coloured
-/// by direction (the words keep it readable without the colour).
-class _TrendChip extends StatelessWidget {
-  const _TrendChip({required this.trend});
+/// Today's alertness from 0h to 24h: a line over a soft area, gaps while
+/// asleep, and a dot at now.
+class _DayCurve extends StatelessWidget {
+  const _DayCurve({required this.points, required this.fill});
 
-  final AlertnessTrend trend;
-
-  @override
-  Widget build(BuildContext context) {
-    // Material icons: the app font has no arrow glyphs
-    final (icon, color) = switch (trend) {
-      AlertnessTrend.rising => (Icons.trending_up_rounded, AppColors.green),
-      AlertnessTrend.steady => (Icons.trending_flat_rounded, AppColors.white),
-      AlertnessTrend.falling => (Icons.trending_down_rounded, AppColors.coral),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: AppTheme.brutalBox(
-        color: color,
-        borderRadius: AppRadii.pillAll,
-        hasShadow: false,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: AppColors.ink),
-          const SizedBox(width: 4),
-          Text(trend.label, style: AppTypography.label.copyWith(fontSize: 12)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Small icon + caption on one line, wrapping the text when it is long.
-class _IconLine extends StatelessWidget {
-  const _IconLine({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
+  final List<BiorhythmPoint> points;
+  final Color fill;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 14),
-        const SizedBox(width: AppSpacing.xxs),
-        Expanded(child: Text(text, style: AppTypography.caption)),
-      ],
-    );
-  }
-}
-
-/// Score ring: white track, status-coloured arc for score/100, ink outlines.
-class _ScoreRing extends StatelessWidget {
-  const _ScoreRing({required this.score, required this.color});
-
-  final int score;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: 88,
-      child: CustomPaint(
-        painter: _RingPainter(
-          fraction: score.clamp(0, 100) / 100,
-          color: color,
-          track: AppColors.white,
-          ink: AppColors.ink,
-        ),
-        child: Center(
-          child: Text(
-            '$score%',
-            style: AppTypography.title.copyWith(fontSize: 24),
+    return Semantics(
+      label: 'Đường tỉnh táo trong ngày',
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 44,
+        width: double.infinity,
+        child: CustomPaint(
+          painter: _CurvePainter(
+            points: points,
+            now: DateTime.now(),
+            fill: fill,
+            ink: AppColors.ink,
+            dotFill: AppColors.white,
           ),
         ),
       ),
@@ -297,46 +255,86 @@ class _ScoreRing extends StatelessWidget {
   }
 }
 
-class _RingPainter extends CustomPainter {
-  _RingPainter({
-    required this.fraction,
-    required this.color,
-    required this.track,
+class _CurvePainter extends CustomPainter {
+  _CurvePainter({
+    required this.points,
+    required this.now,
+    required this.fill,
     required this.ink,
+    required this.dotFill,
   });
 
-  static const double _width = 12;
-
-  final double fraction;
-  final Color color;
-  final Color track;
+  final List<BiorhythmPoint> points;
+  final DateTime now;
+  final Color fill;
   final Color ink;
+  final Color dotFill;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - _width / 2 - 1;
-    final band = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _width;
-    canvas.drawCircle(center, radius, band..color = track);
-    // Arc from 12 o'clock, clockwise: sweep = 2π · score/100
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      2 * math.pi * fraction,
-      false,
-      band..color = color,
+    final day = DateTime(now.year, now.month, now.day);
+    // x = minutes since midnight / 1440 · width, y = (1 − score/100) · height
+    Offset at(DateTime t, int score) => Offset(
+      t.difference(day).inMinutes / 1440 * size.width,
+      (1 - score / 100) * size.height,
     );
-    final outline = Paint()
+    final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
+      ..strokeJoin = StrokeJoin.round
       ..color = ink;
-    canvas.drawCircle(center, radius + _width / 2, outline);
-    canvas.drawCircle(center, radius - _width / 2, outline);
+    final area = Paint()..color = fill.withValues(alpha: 0.6);
+
+    // One path per awake stretch; a null score (asleep) breaks the line
+    var run = <Offset>[];
+    void flush() {
+      if (run.length > 1) {
+        final path = Path()..addPolygon(run, false);
+        final shade = Path.from(path)
+          ..lineTo(run.last.dx, size.height)
+          ..lineTo(run.first.dx, size.height)
+          ..close();
+        canvas.drawPath(shade, area);
+        canvas.drawPath(path, line);
+      }
+      run = [];
+    }
+
+    for (final p in points) {
+      final t = p.time.toLocal();
+      final score = p.alertnessScore;
+      if (score == null ||
+          t.isBefore(day) ||
+          !t.isBefore(day.add(const Duration(days: 1)))) {
+        flush();
+        continue;
+      }
+      run.add(at(t, score));
+    }
+    flush();
+
+    canvas.drawLine(
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+      line..strokeWidth = 1.5,
+    );
+
+    // Now: the sample nearest to the current time
+    final awake = points.where((p) => p.alertnessScore != null).toList();
+    if (awake.isEmpty) return;
+    final nearest = awake.reduce(
+      (a, b) =>
+          a.time.difference(now).abs() <= b.time.difference(now).abs() ? a : b,
+    );
+    if (nearest.time.difference(now).abs() > const Duration(minutes: 30)) {
+      return;
+    }
+    final dot = at(now, nearest.alertnessScore!);
+    canvas.drawCircle(dot, 5, Paint()..color = dotFill);
+    canvas.drawCircle(dot, 5, line..strokeWidth = 2);
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) =>
-      old.fraction != fraction || old.color != color || old.track != track;
+  bool shouldRepaint(_CurvePainter old) =>
+      old.points != points || old.now != now || old.fill != fill;
 }

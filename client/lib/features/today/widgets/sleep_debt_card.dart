@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../today_format.dart';
+import 'metric_tile_parts.dart';
 
-/// Last nights' sleep against the person's own need: average, a bar per
-/// night with a target line at 100 % of the need, and the debt.
+/// Last nights' sleep, in the same order as the alertness tile:
+/// mean slept + status → need → a bar per night with a target line at
+/// 100 % of the need → last night and the debt.
 class SleepDebtCard extends StatelessWidget {
   const SleepDebtCard({
     super.key,
@@ -20,69 +22,73 @@ class SleepDebtCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final measured = nights.where((n) => n.hasData).toList();
+    final short = totalDebtMinutes > 0;
     return BrutalCard(
       color: AppColors.yellow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Ngủ ${nights.length} đêm', style: AppTypography.label),
+          const TileHeader(icon: Icons.bedtime_rounded, label: 'Giấc ngủ'),
           const SizedBox(height: AppSpacing.xs),
-          if (measured.isEmpty)
-            Text('Chưa có dữ liệu ngủ', style: AppTypography.body)
-          else ...[
-            _Average(nights: measured),
+          if (measured.isEmpty) ...[
+            Text('Chưa có dữ liệu ngủ', style: AppTypography.body),
+            const IconLine(
+              icon: Icons.edit_note_rounded,
+              text: 'Ghi giấc ngủ ở tab Ngủ để thấy biểu đồ',
+            ),
+          ] else ...[
+            TileValue(
+              value: TodayFormat.duration(
+                _mean(measured, (n) => n.sleptMinutes),
+              ),
+              status: short ? 'Thiếu ngủ' : 'Đủ giấc',
+              statusColor: short ? AppColors.coral : AppColors.green,
+            ),
+            Text(
+              'TB ${measured.length} đêm · cần '
+              '${TodayFormat.duration(_mean(measured, (n) => n.needMinutes))}',
+              style: AppTypography.caption,
+            ),
             const SizedBox(height: AppSpacing.sm),
             _NightBars(nights: nights),
+            const SizedBox(height: AppSpacing.xs),
+            IconLine(
+              icon: Icons.nights_stay_outlined,
+              text: _lastNight(nights),
+            ),
+            IconLine(
+              icon: short
+                  ? Icons.hourglass_bottom_rounded
+                  : Icons.check_circle_outline_rounded,
+              text: short
+                  ? 'Nợ ${TodayFormat.duration(totalDebtMinutes)}'
+                  : 'Không nợ ngủ',
+            ),
           ],
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            totalDebtMinutes > 0
-                ? 'Nợ ${TodayFormat.duration(totalDebtMinutes)}'
-                : 'Đủ giấc ✓',
-            style: AppTypography.label,
-          ),
         ],
       ),
     );
   }
-}
 
-/// "6h 40p / cần 8h": mean slept and mean need over nights with data.
-class _Average extends StatelessWidget {
-  const _Average({required this.nights});
+  // Mean of [minutes] over nights with data
+  static int _mean(
+    List<SleepDebtDay> nights,
+    int Function(SleepDebtDay) minutes,
+  ) => nights.map(minutes).reduce((a, b) => a + b) ~/ nights.length;
 
-  final List<SleepDebtDay> nights;
-
-  @override
-  Widget build(BuildContext context) {
-    int mean(int Function(SleepDebtDay) minutes) =>
-        nights.map(minutes).reduce((a, b) => a + b) ~/ nights.length;
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: TodayFormat.duration(mean((n) => n.sleptMinutes)),
-              style: AppTypography.title.copyWith(fontSize: 22),
-            ),
-            TextSpan(
-              text:
-                  ' / cần ${TodayFormat.duration(mean((n) => n.needMinutes))}',
-              style: AppTypography.caption,
-            ),
-          ],
-        ),
-      ),
-    );
+  // The most recent night: "Đêm qua: 6h 30p" or "Đêm qua: chưa ghi"
+  static String _lastNight(List<SleepDebtDay> nights) {
+    final last = nights.reduce((a, b) => a.date.isAfter(b.date) ? a : b);
+    return last.hasData
+        ? 'Đêm qua: ${TodayFormat.duration(last.sleptMinutes)}'
+        : 'Đêm qua: chưa ghi';
   }
 }
 
 class _NightBars extends StatelessWidget {
   const _NightBars({required this.nights});
 
-  static const double _height = 64;
+  static const double _height = 44;
 
   final List<SleepDebtDay> nights;
 
