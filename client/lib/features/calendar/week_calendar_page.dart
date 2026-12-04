@@ -8,11 +8,11 @@ import '../todo/todo_list_page.dart';
 import 'event_detail_page.dart';
 
 // R28: week calendar (Figma "Lịch tuần" 12:1925).
-// Week strip on top, timeline 6h–24h of the selected day below.
+// Week strip on top, timeline 1h–24h of the selected day below.
 // R29: "Xếp lịch ôn" asks CP-SAT for study blocks, user picks some, then saves.
 // R58: tapping a saved event opens EventDetailSheet.
 
-const int firstHour = 6;
+const int firstHour = 1;
 const int lastHour = 24;
 const double hourHeight = 27;
 const double hourLabelWidth = 40;
@@ -191,7 +191,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     loadGoldenHours();
   }
 
-  // True when [start, end) shows on the selected day's 6h–24h timeline.
+  // True when [start, end) shows on the selected day's 1h–24h timeline.
   // Events crossing midnight (e.g. bedtime 23:00–07:00) show on both days.
   bool onSelectedDay(DateTime start, DateTime end) {
     final from = DateTime(
