@@ -147,8 +147,11 @@ class DailyEnergyChart extends StatelessWidget {
         borderData: FlBorderData(
           show: true,
           border: Border(
-            left: BorderSide(color: AppColors.ink, width: AppBorders.width),
-            bottom: BorderSide(color: AppColors.ink, width: AppBorders.width),
+            left: BorderSide(color: AppColors.outline, width: AppBorders.width),
+            bottom: BorderSide(
+              color: AppColors.outline,
+              width: AppBorders.width,
+            ),
           ),
         ),
         titlesData: FlTitlesData(

@@ -35,4 +35,5 @@ abstract final class AppColors {
   static Color get lightSlate => _palette.lightSlate;
   static Color get chartBar => _palette.chartBar;
   static Color get scrim => _palette.scrim;
+  static Color get outline => _palette.outline;
 }

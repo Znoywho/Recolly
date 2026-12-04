@@ -21,6 +21,7 @@ class AppPalette {
     required this.lightSlate,
     required this.chartBar,
     required this.scrim,
+    required this.outline,
   });
 
   final Brightness brightness;
@@ -50,6 +51,10 @@ class AppPalette {
   /// Dims the page behind dialogs and sheets. Stays dark in both modes.
   final Color scrim;
 
+  /// Borders, dividers and hard shadows. Same as [ink] in light mode; a
+  /// dark warm brown in dark mode so outlines stay soft on dark surfaces.
+  final Color outline;
+
   bool get isDark => brightness == Brightness.dark;
 
   static const AppPalette light = AppPalette(
@@ -70,6 +75,7 @@ class AppPalette {
     lightSlate: Color(0xFFC7CCD9),
     chartBar: Color(0xFFE88B73),
     scrim: Color(0xFF111111),
+    outline: Color(0xFF111111),
   );
 
   static const AppPalette dark = AppPalette(
@@ -90,5 +96,6 @@ class AppPalette {
     lightSlate: Color(0xFF474D5C),
     chartBar: Color(0xFFD6735A),
     scrim: Color(0xFF0B1414),
+    outline: Color(0xFF5C4535),
   );
 }

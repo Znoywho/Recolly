@@ -32,14 +32,15 @@ abstract final class AppRadii {
 abstract final class AppBorders {
   static const double width = 2.5;
 
-  static BorderSide get side => BorderSide(color: AppColors.ink, width: width);
+  static BorderSide get side =>
+      BorderSide(color: AppColors.outline, width: width);
 }
 
 abstract final class AppShadows {
   static const Offset offset = Offset(0, 4);
 
   static List<BoxShadow> get hard => [
-    BoxShadow(color: AppColors.ink, offset: offset),
+    BoxShadow(color: AppColors.outline, offset: offset),
   ];
   static const List<BoxShadow> none = [];
 }
@@ -70,12 +71,12 @@ abstract final class AppTheme {
     surface: AppColors.white,
     onSurface: AppColors.ink,
     onSurfaceVariant: AppColors.inkMuted,
-    outline: AppColors.ink,
-    outlineVariant: AppColors.ink,
+    outline: AppColors.outline,
+    outlineVariant: AppColors.outline,
     surfaceTint: Colors.transparent,
     inverseSurface: AppColors.ink,
     onInverseSurface: AppColors.white,
-    shadow: AppColors.ink,
+    shadow: AppColors.outline,
   );
 
   static ButtonStyle _buttonStyle(Color background) => ButtonStyle(
@@ -209,7 +210,7 @@ abstract final class AppTheme {
       ),
     ),
     dividerTheme: DividerThemeData(
-      color: AppColors.ink,
+      color: AppColors.outline,
       thickness: AppBorders.width,
       space: AppSpacing.lg,
     ),
@@ -225,7 +226,7 @@ abstract final class AppTheme {
             ? AppColors.green
             : AppColors.disabled,
       ),
-      trackOutlineColor: WidgetStatePropertyAll(AppColors.ink),
+      trackOutlineColor: WidgetStatePropertyAll(AppColors.outline),
       trackOutlineWidth: const WidgetStatePropertyAll(AppBorders.width),
     ),
     snackBarTheme: SnackBarThemeData(

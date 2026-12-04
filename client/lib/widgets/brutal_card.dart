@@ -41,7 +41,7 @@ class BrutalCard extends StatelessWidget {
     if (!isDashed) return card;
     return CustomPaint(
       foregroundPainter: _DashedBorderPainter(
-        color: AppColors.ink,
+        color: AppColors.outline,
         strokeWidth: AppBorders.width,
         radius: AppRadii.card,
       ),

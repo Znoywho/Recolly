@@ -62,7 +62,7 @@ class _MoonBadge extends StatelessWidget {
                 Icons.nightlight_round,
                 size: 76,
                 color: AppColors.yellow,
-                shadows: [Shadow(color: AppColors.ink, offset: Offset(4, 4))],
+                shadows: [Shadow(color: AppColors.outline, offset: Offset(4, 4))],
               ),
             ),
             Positioned(right: 0, top: 0, child: Icon(Icons.add, size: 30)),

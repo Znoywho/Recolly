@@ -494,7 +494,7 @@ class _VoiceInputPageState extends State<VoiceInputPage> {
           decoration: BoxDecoration(
             color: dot,
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.ink, width: 1.5),
+            border: Border.all(color: AppColors.outline, width: 1.5),
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
