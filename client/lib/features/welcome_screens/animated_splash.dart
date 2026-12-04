@@ -73,7 +73,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
     final fade = CurvedAnimation(parent: textController, curve: Curves.easeOut);
     return Scaffold(
       // Same colour as flutter_native_splash so the hand-off is seamless.
-      backgroundColor: AppColors.deepSlate,
+      backgroundColor: AppColors.teal,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -108,7 +108,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
                         fontFamily: AppTypography.fontFamily,
                         fontSize: 56,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.cream,
+                        color: AppColors.deepSlate,
                         height: 1.1,
                       ),
                     ),
@@ -118,7 +118,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
                       style: TextStyle(
                         fontFamily: AppTypography.fontFamily,
                         fontSize: 16,
-                        color: AppColors.cream,
+                        color: AppColors.deepSlate,
                       ),
                     ),
                   ],

@@ -37,10 +37,10 @@ flutter_native_splash:
   # remain optional. NOTE that if you specify the [required] color, then you cant
   # use the [required] background_image in the next section. the reverse is true.
   # select one, they cant work together.
-  color: "#435C65"  ##====================================[REQUIRED]==========
+  color: "#9CC5C5"  ##====================================[REQUIRED]==========
   #color_dark: "#042a49"
   # platform-specific color. will override general color if active:
-  color_android: "#435C65"
+  color_android: "#9CC5C5"
   #color_dark_android: "#042a49"
   #color_ios: "#42a5f5"
   #color_dark_ios: "#042a49"
@@ -135,7 +135,7 @@ flutter_native_splash:
   #! ANDROID 12+ configuration:
   android_12:
     # background color
-    color: "#435C65"
+    color: "#9CC5C5"
     # color_dark: "#042a49"
 
     # center-logo
@@ -150,7 +150,7 @@ flutter_native_splash:
     # image_dark: assets/images/logo/logo-splash2.png
 
     # center-logo background color
-    icon_background_color: "#435C65"
+    icon_background_color: "#9CC5C5"
     # icon_background_color_dark: "#eeeeee"
 
     # branding:
