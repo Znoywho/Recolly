@@ -8,11 +8,11 @@ import '../todo/todo_list_page.dart';
 import 'event_detail_page.dart';
 
 // R28: week calendar (Figma "Lịch tuần" 12:1925).
-// Week strip on top, timeline 1h–24h of the selected day below.
+// Week strip on top, timeline 0h–23h (whole day) of the selected day below.
 // R29: "Xếp lịch ôn" asks CP-SAT for study blocks, user picks some, then saves.
 // R58: tapping a saved event opens EventDetailSheet.
 
-const int firstHour = 1;
+const int firstHour = 0;
 const int lastHour = 24;
 const double hourHeight = 27;
 const double hourLabelWidth = 40;
@@ -191,7 +191,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     loadGoldenHours();
   }
 
-  // True when [start, end) shows on the selected day's 1h–24h timeline.
+  // True when [start, end) shows on the selected day's 0h–24h timeline.
   // Events crossing midnight (e.g. bedtime 23:00–07:00) show on both days.
   bool onSelectedDay(DateTime start, DateTime end) {
     final from = DateTime(
@@ -689,7 +689,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              // Hour lines + labels
+              // Hour lines + labels (0h–23h; the closing midnight line has no label)
               for (var h = firstHour; h <= lastHour; h++)
                 Positioned(
                   top: (h - firstHour) * hourHeight,
@@ -702,7 +702,9 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                         width: hourLabelWidth,
                         child: Transform.translate(
                           offset: const Offset(0, -8),
-                          child: Text('${h}h', style: AppTypography.label),
+                          child: h < lastHour
+                              ? Text('${h}h', style: AppTypography.label)
+                              : null,
                         ),
                       ),
                       Expanded(
@@ -746,7 +748,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                 if (blocks.isNotEmpty &&
                     sameDay(w.start.toLocal(), selectedDay))
                   Positioned(
-                    top: topOf(w.start.toLocal()),
+                    top: blockTop(w.start.toLocal(), w.end.toLocal()),
                     right: 0,
                     width: goldenLaneWidth,
                     height: blockHeight(w.start.toLocal(), w.end.toLocal()),
@@ -773,7 +775,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
               // Events and deadlines
               for (final b in blocks)
                 Positioned(
-                  top: topOf(b.start),
+                  top: blockTop(b.start, b.end),
                   left: hourLabelWidth + 4 + b.col * laneWidth / b.cols,
                   width: b.fullWidth
                       ? width - hourLabelWidth - 14
@@ -930,6 +932,14 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
         ],
       ),
     );
+  }
+
+  // Keeps a short block near midnight (drawn minBlockHeight tall) inside the grid.
+  double blockTop(DateTime start, DateTime end) {
+    final maxTop =
+        (lastHour - firstHour) * hourHeight - blockHeight(start, end);
+    final top = topOf(start);
+    return top > maxTop ? maxTop : top;
   }
 
   double blockHeight(DateTime start, DateTime end) {
