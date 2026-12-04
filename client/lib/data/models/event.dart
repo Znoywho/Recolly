@@ -178,6 +178,7 @@ class EventUpdate {
     this.rrule,
     this.kind,
     this.todoId,
+    this.occurrenceStart,
   });
 
   final String? title;
@@ -190,9 +191,13 @@ class EventUpdate {
   final EventKind? kind;
   final Nullable<String>? todoId;
 
+  /// Edit only this occurrence of a recurring event (its `occurrenceStart`).
+  final DateTime? occurrenceStart;
+
   Json toJson() {
     final json = <String, Object?>{
       'title': ?title,
+      'occurrence_start': ?formatDateTimeOrNull(occurrenceStart),
       'start_at': ?formatDateTimeOrNull(startAt),
       'end_at': ?formatDateTimeOrNull(endAt),
       'all_day': ?allDay,

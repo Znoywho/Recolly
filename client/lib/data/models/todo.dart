@@ -282,12 +282,7 @@ class VoiceTranscription {
 /// V1 gives `succeeded` + [result] right away, or `queued` (202) when the
 /// speech server is down; then poll V2 until [JobStatus.isFinished].
 class VoiceJob {
-  const VoiceJob({
-    this.jobId,
-    required this.status,
-    this.error,
-    this.result,
-  });
+  const VoiceJob({this.jobId, required this.status, this.error, this.result});
 
   /// V1 body: a TranscribeResponse (200) or `{job_id, status}` (202).
   factory VoiceJob.fromTranscribe(Json json) {

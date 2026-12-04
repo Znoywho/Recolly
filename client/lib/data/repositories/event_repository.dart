@@ -18,7 +18,8 @@ abstract interface class EventRepository {
 
   Future<CalendarEvent> updateEvent(String id, EventUpdate update);
 
-  Future<void> deleteEvent(String id);
+  /// The whole series, or only [occurrenceStart] of a recurring event.
+  Future<void> deleteEvent(String id, {DateTime? occurrenceStart});
 }
 
 class ApiEventRepository implements EventRepository {
@@ -62,5 +63,13 @@ class ApiEventRepository implements EventRepository {
       );
 
   @override
-  Future<void> deleteEvent(String id) => _client.delete('events/$id');
+  Future<void> deleteEvent(
+    String id, {
+    DateTime? occurrenceStart,
+  }) => _client.delete(
+    occurrenceStart == null
+        ? 'events/$id'
+        : 'events/$id?occurrence_start='
+              '${Uri.encodeQueryComponent(formatDateTime(occurrenceStart))}',
+  );
 }
