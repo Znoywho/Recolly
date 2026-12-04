@@ -595,6 +595,8 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                         ),
                     ],
                   ),
+                  // Legend of the striped bands; up here it never covers an event
+                  if (!loading && error == null) bandLegend(),
                 ],
               ),
             ),
@@ -889,24 +891,6 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                     child: eventBlock(b, blockHeight(b.start, b.end)),
                   ),
                 ),
-              // Band labels sit on top, so an event starting with the band
-              // cannot hide them; taps still reach the event below
-              for (final w in golden)
-                Positioned(
-                  top: topOf(w.start.toLocal()) + 3,
-                  right: 4,
-                  child: IgnorePointer(
-                    child: bandLabel('☀ Giờ vàng', w, AppColors.yellow),
-                  ),
-                ),
-              for (final w in low)
-                Positioned(
-                  top: topOf(w.start.toLocal()) + 3,
-                  right: 4,
-                  child: IgnorePointer(
-                    child: bandLabel('Giờ trũng', w, AppColors.white),
-                  ),
-                ),
               // Now: a red line with a dot on the time axis (calendar apps' convention)
               if (isToday)
                 Positioned(
@@ -1127,6 +1111,22 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
         ),
         child: CustomPaint(painter: StripesPainter(stripe)),
       ),
+    );
+  }
+
+  // Chips naming the selected day's golden and low windows (the stripes below)
+  Widget bandLegend() {
+    bool ofDay(BiorhythmWindow w) => sameDay(w.start.toLocal(), selectedDay);
+    final chips = [
+      for (final w in goldenHours.where(ofDay))
+        bandLabel('☀ Giờ vàng', w, AppColors.yellow),
+      for (final w in lowHours.where(ofDay))
+        bandLabel('Giờ trũng', w, AppColors.white),
+    ];
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: Wrap(spacing: AppSpacing.xs, runSpacing: 4, children: chips),
     );
   }
 
