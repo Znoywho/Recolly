@@ -82,72 +82,23 @@ class SyncResult {
   };
 }
 
-/// The Google side of a conflict.
-class GoogleEventSnapshot {
-  const GoogleEventSnapshot({
-    required this.title,
-    this.description,
-    this.location,
-    required this.startAt,
-    required this.endAt,
-    required this.updatedAt,
-  });
+/// G9 `POST /calendar/sync/check`: what can be pushed, before the user picks.
+class SyncCheck {
+  const SyncCheck({required this.events, required this.rescheduled});
 
-  factory GoogleEventSnapshot.fromJson(Json json) => GoogleEventSnapshot(
-    title: json['title'] as String,
-    description: json['description'] as String?,
-    location: json['location'] as String?,
-    startAt: parseDateTime(json['start_at']),
-    endAt: parseDateTime(json['end_at']),
-    updatedAt: parseDateTime(json['updated_at']),
+  factory SyncCheck.fromJson(Json json) => SyncCheck(
+    events: [
+      for (final e in json['events'] as List) CalendarEvent.fromJson(e as Json),
+    ],
+    rescheduled: [
+      for (final e in json['rescheduled'] as List)
+        CalendarEvent.fromJson(e as Json),
+    ],
   );
 
-  final String title;
-  final String? description;
-  final String? location;
-  final DateTime startAt;
-  final DateTime endAt;
-  final DateTime updatedAt;
+  /// Not on Google yet (next 28 days); each carries its Google `clashes`.
+  final List<CalendarEvent> events;
 
-  Json toJson() => {
-    'title': title,
-    'description': description,
-    'location': location,
-    'start_at': formatDateTime(startAt),
-    'end_at': formatDateTime(endAt),
-    'updated_at': formatDateTime(updatedAt),
-  };
-}
-
-/// G3 item.
-class SyncConflict {
-  const SyncConflict({
-    required this.id,
-    required this.eventId,
-    required this.local,
-    required this.google,
-    required this.detectedAt,
-  });
-
-  factory SyncConflict.fromJson(Json json) => SyncConflict(
-    id: json['id'] as String,
-    eventId: json['event_id'] as String,
-    local: CalendarEvent.fromJson(json['local'] as Json),
-    google: GoogleEventSnapshot.fromJson(json['google'] as Json),
-    detectedAt: parseDateTime(json['detected_at']),
-  );
-
-  final String id;
-  final String eventId;
-  final CalendarEvent local;
-  final GoogleEventSnapshot google;
-  final DateTime detectedAt;
-
-  Json toJson() => {
-    'id': id,
-    'event_id': eventId,
-    'local': local.toJson(),
-    'google': google.toJson(),
-    'detected_at': formatDateTime(detectedAt),
-  };
+  /// Study blocks the server already moved out of Google busy times.
+  final List<CalendarEvent> rescheduled;
 }

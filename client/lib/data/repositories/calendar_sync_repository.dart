@@ -1,8 +1,7 @@
 import '../api/api_client.dart';
 import '../models/models.dart';
 
-/// Google Calendar connection and sync (G1–G4, G6–G8). G5 is called by
-/// Google, not the app.
+/// Google Calendar connection and one-way sync (G1, G2, G6–G9).
 abstract interface class CalendarSyncRepository {
   Future<CalendarStatus> getStatus();
 
@@ -13,20 +12,21 @@ abstract interface class CalendarSyncRepository {
   /// G7: local events stay, their sync status becomes `not_synced`.
   Future<void> disconnect();
 
-  /// G8: changes the target calendar or the sync mode (off / one-way / two-way).
+  /// G8: changes the target calendar or the sync mode (off / one-way).
   Future<CalendarStatus> updateSettings({
     String? calendarId,
     SyncMode? syncMode,
   });
 
-  /// G2: pushes pending events ([eventIds] `null` → all pending) and pulls
-  /// changes when two-way. Throws `ApiException` 403 `GOOGLE_SCOPE_MISSING`,
-  /// 409 `CALENDAR_NOT_CONNECTED` or 409 `CALENDAR_SYNC_OFF` (mode `off`).
+  /// G2: pushes pending events ([eventIds] `null` → all pending; given ids
+  /// also push events made before connecting). Throws `ApiException` 403
+  /// `GOOGLE_SCOPE_MISSING`, 409 `CALENDAR_NOT_CONNECTED` or 409
+  /// `CALENDAR_SYNC_OFF` (mode `off`).
   Future<SyncResult> sync({List<String>? eventIds});
 
-  Future<List<SyncConflict>> listConflicts();
-
-  Future<CalendarEvent> resolveConflict(String id, ConflictResolution keep);
+  /// G9: events not on Google yet with their Google clashes; study blocks in
+  /// a Google busy time come back already moved (`rescheduled`).
+  Future<SyncCheck> check();
 }
 
 class ApiCalendarSyncRepository implements CalendarSyncRepository {
@@ -69,19 +69,6 @@ class ApiCalendarSyncRepository implements CalendarSyncRepository {
       );
 
   @override
-  Future<List<SyncConflict>> listConflicts() async => parseItems(
-    await _client.get('calendar/conflicts'),
-    SyncConflict.fromJson,
-  );
-
-  @override
-  Future<CalendarEvent> resolveConflict(
-    String id,
-    ConflictResolution keep,
-  ) async => CalendarEvent.fromJson(
-    await _client.post(
-      'calendar/conflicts/$id/resolve',
-      body: {'keep': keep.toJson()},
-    ) as Json,
-  );
+  Future<SyncCheck> check() async =>
+      SyncCheck.fromJson(await _client.post('calendar/sync/check') as Json);
 }

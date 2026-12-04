@@ -22,6 +22,7 @@ class CalendarEvent {
     this.occurrenceStart,
     required this.createdAt,
     required this.updatedAt,
+    this.clashes = const [],
   });
 
   factory CalendarEvent.fromJson(Json json) => CalendarEvent(
@@ -42,6 +43,10 @@ class CalendarEvent {
     occurrenceStart: parseDateTimeOrNull(json['occurrence_start']),
     createdAt: parseDateTime(json['created_at']),
     updatedAt: parseDateTime(json['updated_at']),
+    clashes: [
+      for (final c in json['clashes'] as List? ?? const [])
+        Clash.fromJson(c as Json),
+    ],
   );
 
   final String id;
@@ -67,6 +72,13 @@ class CalendarEvent {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// What it overlaps (E2/E4 `EventSaved`, G9 check). Empty elsewhere.
+  final List<Clash> clashes;
+
+  /// Only the busy times on the user's own Google calendar.
+  List<Clash> get googleClashes =>
+      clashes.where((c) => c.source == 'google').toList();
+
   Json toJson() => {
     'id': id,
     'title': title,
@@ -86,6 +98,33 @@ class CalendarEvent {
     'created_at': formatDateTime(createdAt),
     'updated_at': formatDateTime(updatedAt),
   };
+}
+
+/// `ClashRead`: something at the same time as an event.
+class Clash {
+  const Clash({
+    required this.title,
+    required this.startAt,
+    required this.endAt,
+    required this.source,
+    this.eventId,
+  });
+
+  factory Clash.fromJson(Json json) => Clash(
+    title: json['title'] as String,
+    startAt: parseDateTime(json['start_at']),
+    endAt: parseDateTime(json['end_at']),
+    source: json['source'] as String,
+    eventId: json['event_id'] as String?,
+  );
+
+  final String title;
+  final DateTime startAt;
+  final DateTime endAt;
+
+  /// `google` (a busy time on Google) or `recolly` (an app event).
+  final String source;
+  final String? eventId;
 }
 
 /// E2 `POST /events` body.

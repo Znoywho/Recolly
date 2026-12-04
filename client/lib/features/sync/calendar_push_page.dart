@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
-import 'conflict_auto_resolver.dart';
+import '../calendar/event_detail_page.dart';
 
-// R33: pick events and push them to Google Calendar.
+// R33: pick events and push them to Google Calendar. Also opens right after
+// connecting: events made before that are only pushed when the user picks them.
 // Figma: "Google Calendar – Chọn sự kiện" 317:33, "– Kết quả đồng bộ" 317:177,
 // "– Đồng bộ thành công" 328:33. Pops true when something was pushed.
 
@@ -24,6 +25,9 @@ class CalendarPushPage extends StatefulWidget {
 class _CalendarPushPageState extends State<CalendarPushPage> {
   List<CalendarEvent> events = [];
   Set<String> picked = {};
+
+  // Study blocks the server moved out of Google busy times (G9)
+  int rescheduledCount = 0;
   bool loading = true;
   bool busy = false;
   String? loadError;
@@ -39,21 +43,9 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
     if (loading && events.isEmpty && loadError == null) load();
   }
 
-  // Unsynced events from today to 4 weeks ahead, one card per event id
-  Future<List<CalendarEvent>> pendingEvents() async {
-    final now = DateTime.now();
-    final from = DateTime(now.year, now.month, now.day);
-    final list = await RepositoryScope.of(context).events.listEvents(
-      from: from,
-      to: from.add(const Duration(days: 28)),
-    );
-    final seen = <String>{};
-    return list
-        .where((e) => e.syncStatus != SyncStatus.synced)
-        .where((e) => e.syncStatus != SyncStatus.conflict)
-        .where((e) => seen.add(e.id))
-        .toList();
-  }
+  // G9: events not on Google yet (next 4 weeks), each with its Google clashes
+  Future<SyncCheck> pendingEvents() =>
+      RepositoryScope.of(context).calendarSync.check();
 
   Future<void> load() async {
     setState(() {
@@ -61,11 +53,16 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
       loadError = null;
     });
     try {
-      final list = await pendingEvents();
+      final check = await pendingEvents();
       if (!mounted) return;
       setState(() {
-        events = list;
-        picked = list.map((e) => e.id).toSet();
+        events = check.events;
+        rescheduledCount = check.rescheduled.length;
+        // A clash with Google is the user's call: not picked until they say so
+        picked = {
+          for (final e in check.events)
+            if (e.googleClashes.isEmpty) e.id,
+        };
         loading = false;
       });
     } catch (e) {
@@ -82,14 +79,10 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
     try {
       final repos = RepositoryScope.of(context);
       final r = await repos.calendarSync.sync(eventIds: ids);
-      // R46: changes pulled from Google may clash, solve them quietly
-      try {
-        await resolveAllConflicts(repos.calendarSync);
-      } catch (_) {}
       // Find which of the sent events are still not pushed
       var still = <CalendarEvent>[];
       if (r.failed > 0) {
-        final left = await pendingEvents();
+        final left = (await pendingEvents()).events;
         still = left.where((e) => ids.contains(e.id)).toList();
       }
       if (!mounted) return;
@@ -154,6 +147,17 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
 
   void toggle(String id) {
     setState(() => picked.contains(id) ? picked.remove(id) : picked.add(id));
+  }
+
+  // "Dời giờ" on a clashing event: edit it, then check again
+  Future<void> moveEvent(CalendarEvent e) async {
+    final changed = await EventDetailSheet.show(
+      context,
+      event: e,
+      repo: RepositoryScope.of(context).events,
+      golden: false,
+    );
+    if (changed != null && mounted) load();
   }
 
   @override
@@ -233,7 +237,31 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
     if (events.isEmpty) {
       return [muted('Không có sự kiện nào cần đồng bộ$emailPart')];
     }
+    final clashing = events.where((e) => e.googleClashes.isNotEmpty).length;
     final widgets = <Widget>[
+      if (rescheduledCount > 0) ...[
+        BrutalCard(
+          color: AppColors.green,
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Text(
+            'Đã tự dời $rescheduledCount khối ôn khỏi giờ bận trên Google.',
+            style: AppTypography.label,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+      ],
+      if (clashing > 0) ...[
+        BrutalCard(
+          color: AppColors.coral,
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Text(
+            '$clashing sự kiện trùng giờ với lịch Google nên chưa được chọn. '
+            'Bạn quyết: vẫn thêm, dời giờ, hoặc bỏ qua.',
+            style: AppTypography.label,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+      ],
       muted('Đã chọn ${picked.length} / ${events.length}$emailPart'),
       const SizedBox(height: AppSpacing.sm),
       Row(
@@ -272,7 +300,6 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
   List<Widget> resultBody() {
     final r = result!;
     final t = syncedAt!;
-    // Conflicts are not shown here, they belong to two-way sync (R46)
     final sub = r.failed == 0
         ? 'Tất cả sự kiện đã lên Google'
         : '${r.failed} sự kiện chưa đẩy được';
@@ -372,7 +399,7 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: BrutalButton(
-            label: busy ? 'Đang đồng bộ...' : 'Đồng bộ ${picked.length} sự kiện',
+            label: busy ? 'Đang đẩy...' : 'Đẩy ${picked.length} mục lên Google',
             color: AppColors.teal,
             onPressed: busy || picked.isEmpty
                 ? null
@@ -440,10 +467,14 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
                   children: [
                     tag(kindName(e.kind), kindColor(e.kind)),
                     checkbox
-                        ? tag(statusName(e.syncStatus), statusColor(e.syncStatus))
+                        ? tag(
+                            statusName(e.syncStatus),
+                            statusColor(e.syncStatus),
+                          )
                         : tag('Lỗi', AppColors.coral),
                   ],
                 ),
+                if (checkbox) ...clashLines(e, on),
               ],
             ),
           ),
@@ -452,6 +483,29 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
     );
     if (!checkbox) return card;
     return GestureDetector(onTap: () => toggle(e.id), child: card);
+  }
+
+  // Google clashes of one event + what the user can do about them
+  List<Widget> clashLines(CalendarEvent e, bool on) {
+    final clashes = e.googleClashes;
+    if (clashes.isEmpty) return const [];
+    return [
+      const SizedBox(height: AppSpacing.xs),
+      for (final c in clashes)
+        Text(
+          '⚠ Trùng "${c.title}" ${hhmm(c.startAt)}–${hhmm(c.endAt)} trên Google',
+          style: AppTypography.label.copyWith(color: AppColors.danger),
+        ),
+      const SizedBox(height: AppSpacing.xs),
+      Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          chip(on ? 'Bỏ qua' : 'Vẫn thêm', () => toggle(e.id)),
+          chip('Dời giờ', () => moveEvent(e)),
+        ],
+      ),
+    ];
   }
 
   Widget chip(String text, VoidCallback onTap) {
@@ -483,6 +537,11 @@ class _CalendarPushPageState extends State<CalendarPushPage> {
 }
 
 String two(int n) => n.toString().padLeft(2, '0');
+
+String hhmm(DateTime t) {
+  final l = t.toLocal();
+  return '${two(l.hour)}:${two(l.minute)}';
+}
 
 String weekdayName(DateTime d) => const [
   'Thứ Hai',

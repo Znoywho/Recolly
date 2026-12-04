@@ -295,29 +295,13 @@ enum QuoteSource {
   String toJson() => value;
 }
 
-/// `keep` body of `POST /calendar/conflicts/{id}/resolve`.
-enum ConflictResolution {
-  local('local'),
-  google('google');
-
-  const ConflictResolution(this.value);
-  final String value;
-
-  static ConflictResolution fromJson(Object? json) =>
-      _parse(values, (e) => e.value, json);
-  String toJson() => value;
-}
-
-/// G1/G8 `sync_mode` (contract draft 3): what the app does with Google Calendar.
+/// G1/G8 `sync_mode` (contract draft 4): two-way sync was removed.
 enum SyncMode {
   /// Connected but paused: nothing goes to Google until turned back on.
   off('off'),
 
   /// One-way, the default: app → Google only; Google edits stay on Google.
-  push('push'),
-
-  /// Also pulls edits made on Google to Recolly's events.
-  twoWay('two_way');
+  push('push');
 
   const SyncMode(this.value);
   final String value;
