@@ -128,7 +128,9 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
 
   // Drag to move: the block held down and how far it has been dragged
   CalendarBlock? dragging;
-  double dragDy = 0;
+  // Finger offset while dragging; only the dragged block listens, so the rest
+  // of the timeline is not rebuilt on every move
+  final dragDy = ValueNotifier<double>(0);
   bool dropping = false;
 
   // Moves the "now" line every minute
@@ -151,6 +153,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
 
   @override
   void dispose() {
+    dragDy.dispose();
     nowTimer.cancel();
     super.dispose();
   }
@@ -169,16 +172,19 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   static bool sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  Future<void> loadWeek() async {
+  // [quiet]: refresh in place after a drag, without the loading skeleton
+  Future<void> loadWeek({bool quiet = false}) async {
     final repos = RepositoryScope.of(context);
     // Only the newest load may update the screen (fast week switching)
     final id = ++loadId;
     final from = weekStart;
     final to = from.add(const Duration(days: 7));
-    setState(() {
-      loading = true;
-      error = null;
-    });
+    if (!quiet) {
+      setState(() {
+        loading = true;
+        error = null;
+      });
+    }
     try {
       final eventList = await repos.events.listEvents(from: from, to: to);
       final todoPage = await repos.todos.listTodos(
@@ -484,19 +490,31 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   // instance moves alone, like "Chỉ buổi này".
   Future<void> dropBlock() async {
     final b = dragging;
-    final delta = Duration(minutes: dragSnapMinutes(dragDy));
+    final delta = Duration(minutes: dragSnapMinutes(dragDy.value));
     if (b == null || delta == Duration.zero) {
       setState(() => dragging = null);
+      dragDy.value = 0;
       return;
     }
     final e = b.event!;
-    setState(() => dropping = true);
+    // Show it at the new time right away; the server answer only confirms
+    final moved = CalendarEvent.fromJson({
+      ...e.toJson(),
+      'start_at': formatDateTime(e.startAt.add(delta)),
+      'end_at': formatDateTime(e.endAt.add(delta)),
+    });
+    setState(() {
+      events = [for (final x in events) identical(x, e) ? moved : x];
+      dragging = null;
+      dropping = true;
+    });
+    dragDy.value = 0;
     try {
       final saved = await RepositoryScope.of(context).events.updateEvent(
         e.id,
         EventUpdate(
-          startAt: e.startAt.add(delta),
-          endAt: e.endAt.add(delta),
+          startAt: moved.startAt,
+          endAt: moved.endAt,
           occurrenceStart: e.occurrenceStart,
         ),
       );
@@ -507,15 +525,13 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
             ? 'Đã dời sang ${hhmm(saved.startAt.toLocal())}.'
             : 'Đã dời sang ${hhmm(saved.startAt.toLocal())}, trùng "${clash.title}" trên Google.',
       );
-      await loadWeek();
     } catch (_) {
       if (mounted) showSnack('Không dời được, thử lại nhé.');
     } finally {
       if (mounted) {
-        setState(() {
-          dragging = null;
-          dropping = false;
-        });
+        setState(() => dropping = false);
+        // Pick up what the server changed (moved study blocks, new ids)
+        await loadWeek(quiet: true);
       }
     }
   }
@@ -963,8 +979,14 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
               ],
               // Events and suggested blocks
               for (final b in items)
-                Positioned(
-                  top: blockTop(b.start, b.end) + (isDragged(b) ? dragDy : 0),
+                // Blocks glide to a new place when the columns change
+                AnimatedPositioned(
+                  key: ValueKey('${b.event?.id ?? b.title}@${b.start}'),
+                  duration: isDragged(b)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  top: blockTop(b.start, b.end),
                   left: hourLabelWidth + 4 + b.col * laneWidth / b.cols,
                   width: b.fullWidth
                       ? width - hourLabelWidth - 14
@@ -976,18 +998,29 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                     onLongPressStart: canDrag(b) && !dropping
                         ? (_) {
                             HapticFeedback.mediumImpact();
-                            setState(() {
-                              dragging = b;
-                              dragDy = 0;
-                            });
+                            dragDy.value = 0;
+                            setState(() => dragging = b);
                           }
                         : null,
                     onLongPressMoveUpdate: canDrag(b)
-                        ? (d) => setState(() => dragDy = d.offsetFromOrigin.dy)
+                        ? (d) {
+                            final before = dragSnapMinutes(dragDy.value);
+                            dragDy.value = d.offsetFromOrigin.dy;
+                            // A tick each time the snapped time changes
+                            if (dragSnapMinutes(dragDy.value) != before) {
+                              HapticFeedback.selectionClick();
+                            }
+                          }
                         : null,
                     onLongPressEnd: canDrag(b) ? (_) => dropBlock() : null,
                     child: isDragged(b)
-                        ? dragPreview(b)
+                        ? ValueListenableBuilder<double>(
+                            valueListenable: dragDy,
+                            builder: (context, dy, _) => Transform.translate(
+                              offset: Offset(0, dy),
+                              child: dragPreview(b, dy),
+                            ),
+                          )
                         : eventBlock(b, blockHeight(b.start, b.end)),
                   ),
                 ),
@@ -1281,8 +1314,8 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   }
 
   // The block while dragged: lifted, with its new start time on top
-  Widget dragPreview(CalendarBlock b) {
-    final start = b.start.add(Duration(minutes: dragSnapMinutes(dragDy)));
+  Widget dragPreview(CalendarBlock b, double dy) {
+    final start = b.start.add(Duration(minutes: dragSnapMinutes(dy)));
     return Stack(
       clipBehavior: Clip.none,
       children: [
