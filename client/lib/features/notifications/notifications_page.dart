@@ -81,7 +81,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
                     const SizedBox(width: AppSpacing.md),
-                    const Expanded(
+                    Expanded(
                       child: Text('Thông báo', style: AppTypography.title),
                     ),
                   ],
@@ -121,13 +121,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
     return [
       Row(
         children: [
-          const Expanded(child: Text('Hôm nay', style: AppTypography.label)),
+          Expanded(child: Text('Hôm nay', style: AppTypography.label)),
           Text('${notifications.length} thông báo', style: AppTypography.label),
         ],
       ),
       const SizedBox(height: AppSpacing.sm),
       if (notifications.isEmpty)
-        const BrutalCard(
+        BrutalCard(
           borderStyle: BrutalBorderStyle.dashed,
           hasShadow: false,
           child: Text(

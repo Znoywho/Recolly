@@ -10,18 +10,21 @@ class TimelineEntry {
     required this.time,
     required this.title,
     required this.color,
-    this.foregroundColor = AppColors.ink,
+    this._foregroundColor,
     this.badge,
     this.isDeadline = false,
   });
 
   factory TimelineEntry.fromEvent(CalendarEvent event) {
     final (color, foreground) = switch (event.kind) {
-      EventKind.study => (AppColors.green, AppColors.ink),
-      EventKind.rest => (AppColors.teal, AppColors.ink),
-      EventKind.bedtime => (AppColors.slate, AppColors.white),
+      EventKind.study => (AppColors.green, AppColors.onColor(AppColors.green)),
+      EventKind.rest => (AppColors.teal, AppColors.onColor(AppColors.teal)),
+      EventKind.bedtime => (
+        AppColors.slate,
+        AppColors.onColor(AppColors.slate),
+      ),
       EventKind.classSession ||
-      EventKind.other => (AppColors.white, AppColors.ink),
+      EventKind.other => (AppColors.white, AppColors.onColor(AppColors.white)),
     };
     return TimelineEntry(
       time: event.startAt,
@@ -42,7 +45,11 @@ class TimelineEntry {
   final DateTime time;
   final String title;
   final Color color;
-  final Color foregroundColor;
+  final Color? _foregroundColor;
+
+  /// Defaults to a color that reads well on [color].
+  Color get foregroundColor => _foregroundColor ?? AppColors.onColor(color);
+
   final String? badge;
   final bool isDeadline;
 
@@ -70,7 +77,7 @@ class TodayTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const BrutalCard(
+      return BrutalCard(
         borderStyle: BrutalBorderStyle.dashed,
         hasShadow: false,
         color: AppColors.cream,
@@ -167,7 +174,7 @@ class _Rail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!isVisible) return const SizedBox.shrink();
-    return const Center(
+    return Center(
       child: SizedBox(
         width: AppBorders.width,
         child: ColoredBox(color: AppColors.ink),
@@ -193,29 +200,34 @@ class _EntryPill extends StatelessWidget {
         color: entry.color,
         borderRadius: AppRadii.inputAll,
       ),
-      child: Row(
-        children: [
-          if (entry.color == AppColors.slate) ...[
-            Icon(
-              Icons.bedtime_outlined,
-              size: 16,
-              color: entry.foregroundColor,
+      child: OnColor(
+        color: entry.color,
+        child: Row(
+          children: [
+            if (entry.color == AppColors.slate) ...[
+              Icon(
+                Icons.bedtime_outlined,
+                size: 16,
+                color: entry.foregroundColor,
+              ),
+              const SizedBox(width: AppSpacing.xxs),
+            ],
+            Expanded(
+              child: Text(
+                entry.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.body.copyWith(
+                  color: entry.foregroundColor,
+                ),
+              ),
             ),
-            const SizedBox(width: AppSpacing.xxs),
+            if (badge != null) ...[
+              const SizedBox(width: AppSpacing.xs),
+              BrutalBadge(label: badge, color: AppColors.white),
+            ],
           ],
-          Expanded(
-            child: Text(
-              entry.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.body.copyWith(color: entry.foregroundColor),
-            ),
-          ),
-          if (badge != null) ...[
-            const SizedBox(width: AppSpacing.xs),
-            BrutalBadge(label: badge, color: AppColors.white),
-          ],
-        ],
+        ),
       ),
     );
   }

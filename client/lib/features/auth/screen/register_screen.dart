@@ -60,7 +60,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return AuthSheetLayout(
       backgroundColor: AppColors.deepSlate,
-      foregroundColor: AppColors.cream,
+      foregroundColor: AppColors.palette.isDark
+          ? AppColors.ink
+          : AppColors.cream,
       headline: 'Bắt đầu\nvới recolly thôi nào !!!',
       sheetChildren: [
         BrutalButton(

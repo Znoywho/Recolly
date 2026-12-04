@@ -55,10 +55,7 @@ class _DividerLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(
-      height: 1,
-      child: ColoredBox(color: AppColors.inkMuted),
-    );
+    return SizedBox(height: 1, child: ColoredBox(color: AppColors.inkMuted));
   }
 }
 

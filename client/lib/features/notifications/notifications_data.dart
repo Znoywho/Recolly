@@ -4,15 +4,20 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 
 enum NotificationCategory {
-  sleep('Giấc ngủ', Icons.bedtime_outlined, AppColors.teal),
-  deadline('Deadline', Icons.schedule_rounded, AppColors.coral),
-  study('Học tập', Icons.star_outline_rounded, AppColors.green);
+  sleep('Giấc ngủ', Icons.bedtime_outlined),
+  deadline('Deadline', Icons.schedule_rounded),
+  study('Học tập', Icons.star_outline_rounded);
 
-  const NotificationCategory(this.label, this.icon, this.color);
+  const NotificationCategory(this.label, this.icon);
 
   final String label;
   final IconData icon;
-  final Color color;
+
+  Color get color => switch (this) {
+    sleep => AppColors.teal,
+    deadline => AppColors.coral,
+    study => AppColors.green,
+  };
 }
 
 class AppNotification {

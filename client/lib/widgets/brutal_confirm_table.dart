@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import 'on_color.dart';
 
 /// One row of a [BrutalConfirmTable].
 class ConfirmRow {
@@ -66,12 +67,13 @@ class BrutalConfirmTable extends StatelessWidget {
             ],
           ),
           for (final row in rows) ...[
-            const Divider(height: 2, thickness: 2, color: AppColors.ink),
+            Divider(height: 2, thickness: 2, color: AppColors.outline),
             Material(
               color: row.needsCheck ? AppColors.coral : AppColors.white,
               child: InkWell(
                 onTap: row.onTap,
                 child: _line(
+                  textOn: row.needsCheck ? AppColors.coral : AppColors.white,
                   leading: !_hasCheckboxes
                       ? null
                       : SizedBox(
@@ -97,8 +99,15 @@ class BrutalConfirmTable extends StatelessWidget {
     );
   }
 
-  // One table line: optional checkbox column, then the flexible cells.
-  Widget _line({required List<Widget> cells, Widget? leading, Color? color}) {
+  // One table line: optional checkbox column, then the flexible cells. Text
+  // takes a colour that reads on the line's fill ([color], or [textOn] when
+  // the fill is painted by a parent), e.g. dark on the yellow header.
+  Widget _line({
+    required List<Widget> cells,
+    Widget? leading,
+    Color? color,
+    Color? textOn,
+  }) {
     return Container(
       color: color,
       padding: const EdgeInsets.symmetric(
@@ -106,18 +115,21 @@ class BrutalConfirmTable extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       constraints: const BoxConstraints(minHeight: 48),
-      child: Row(
-        children: [
-          ?leading,
-          for (var i = 0; i < cells.length; i++)
-            Expanded(
-              flex: columnFlex?[i] ?? 1,
-              child: Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.xs),
-                child: cells[i],
+      child: OnColor(
+        color: textOn ?? color ?? AppColors.white,
+        child: Row(
+          children: [
+            ?leading,
+            for (var i = 0; i < cells.length; i++)
+              Expanded(
+                flex: columnFlex?[i] ?? 1,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.xs),
+                  child: cells[i],
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

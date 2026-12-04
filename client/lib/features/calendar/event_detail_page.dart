@@ -39,7 +39,7 @@ class EventDetailSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: AppColors.ink.withValues(alpha: 0.22),
+      barrierColor: AppColors.scrim.withValues(alpha: 0.22),
       builder: (_) =>
           EventDetailSheet(event: event, repo: repo, golden: golden),
     );
@@ -347,7 +347,7 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                 child: Container(
                   width: 48,
                   height: 5,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.ink,
                     borderRadius: AppRadii.pillAll,
                   ),
@@ -376,7 +376,7 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
-              const Text('Ghi chú', style: AppTypography.label),
+              Text('Ghi chú', style: AppTypography.label),
               const SizedBox(height: AppSpacing.xs),
               Container(
                 width: double.infinity,
@@ -453,7 +453,10 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
         color: color,
         borderRadius: AppRadii.pillAll,
       ),
-      child: Text(text, style: AppTypography.label),
+      child: OnColor(
+        color: color,
+        child: Text(text, style: AppTypography.label),
+      ),
     );
   }
 }

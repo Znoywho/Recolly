@@ -17,7 +17,7 @@ Future<bool> showAddScheduleSheet(BuildContext context) async {
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.cream,
-    shape: const RoundedRectangleBorder(
+    shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       side: AppBorders.side,
     ),
@@ -53,12 +53,9 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Thêm lịch', style: AppTypography.title),
+            Text('Thêm lịch', style: AppTypography.title),
             const SizedBox(height: AppSpacing.xs),
-            const Text(
-              'Chọn cách nhanh nhất với bạn.',
-              style: AppTypography.body,
-            ),
+            Text('Chọn cách nhanh nhất với bạn.', style: AppTypography.body),
             const SizedBox(height: AppSpacing.md),
             option(
               icon: Icons.mic_none,

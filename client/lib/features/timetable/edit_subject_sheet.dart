@@ -36,7 +36,7 @@ Future<Object?> showEditSubjectSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.cream,
-    shape: const RoundedRectangleBorder(
+    shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       side: AppBorders.side,
     ),
@@ -194,7 +194,7 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
               child: Container(
                 width: 48,
                 height: 5,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.ink,
                   borderRadius: AppRadii.pillAll,
                 ),
@@ -216,7 +216,10 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
                     color: AppColors.yellow,
                     borderRadius: AppRadii.pillAll,
                   ),
-                  child: const Icon(Icons.edit_outlined, size: 20),
+                  child: OnColor(
+                    color: AppColors.yellow,
+                    child: const Icon(Icons.edit_outlined, size: 20),
+                  ),
                 ),
               ],
             ),

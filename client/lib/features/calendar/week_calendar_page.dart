@@ -26,7 +26,6 @@ const Color onAccent = Color(0xFF111111);
 const double minBlockHeight = 28;
 // Below this a block shows one line: "Title · 07:30"
 const double compactBlockHeight = 44;
-const Color skeletonColor = Color(0xFFE4DFD2);
 
 // Placeholder blocks while loading (start hour, end hour, full width)
 const skeletonSlots = [
@@ -71,7 +70,7 @@ class CalendarBlock {
     required this.start,
     required this.end,
     required this.color,
-    this.textColor = AppColors.ink,
+    this._textColor,
     this.icon,
     this.fullWidth = false,
     this.event,
@@ -83,7 +82,11 @@ class CalendarBlock {
   final DateTime start;
   final DateTime end;
   final Color color;
-  final Color textColor;
+  final Color? _textColor;
+
+  /// Defaults to a color that reads well on [color].
+  Color get textColor => _textColor ?? AppColors.onColor(color);
+
   final IconData? icon;
   final bool fullWidth;
   final CalendarEvent? event;
@@ -272,9 +275,6 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
           start: e.startAt.toLocal(),
           end: e.endAt.toLocal(),
           color: colorOf(e.kind),
-          textColor: e.kind == EventKind.bedtime
-              ? AppColors.white
-              : AppColors.ink,
           icon: e.kind == EventKind.bedtime ? Icons.nightlight_round : null,
           fullWidth: e.kind == EventKind.bedtime,
           event: e,
@@ -305,9 +305,6 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
           start: start,
           end: end,
           color: on ? colorOf(b.kind) : AppColors.disabled,
-          textColor: on && b.kind == EventKind.bedtime
-              ? AppColors.white
-              : AppColors.ink,
           icon: on ? Icons.check_box : Icons.check_box_outline_blank,
           fullWidth: b.kind == EventKind.bedtime,
           suggested: b,
@@ -806,20 +803,23 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
           color: selected ? AppColors.green : AppColors.white,
           borderRadius: AppRadii.pillAll,
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(weekdayNames[index], style: AppTypography.label),
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              '${day.day}',
-              style: AppTypography.body.copyWith(
-                fontWeight: selected
-                    ? AppTypography.extraBold
-                    : AppTypography.regular,
+        child: OnColor(
+          color: selected ? AppColors.green : AppColors.white,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(weekdayNames[index], style: AppTypography.label),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                '${day.day}',
+                style: AppTypography.body.copyWith(
+                  fontWeight: selected
+                      ? AppTypography.extraBold
+                      : AppTypography.regular,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1168,7 +1168,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
   Widget skeleton() {
     return Container(
       decoration: BoxDecoration(
-        color: skeletonColor,
+        color: AppColors.skeleton,
         borderRadius: AppRadii.cardAll,
       ),
     );
@@ -1195,7 +1195,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
               color: color,
               borderRadius: BorderRadius.circular(32),
             ),
-            child: Icon(icon, size: 28, color: AppColors.ink),
+            child: OnColor(color: color, child: Icon(icon, size: 28)),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(

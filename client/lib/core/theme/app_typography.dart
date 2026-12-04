@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
+// Text styles leave the color unset (except caption) so text takes the
+// color of its surface: ink on pages and cards, dark on accent fills (see
+// OnColor and AppColors.onColor).
+
 abstract final class AppTypography {
   static const String fontFamily = 'Be Vietnam Pro';
 
@@ -9,59 +13,53 @@ abstract final class AppTypography {
   static const FontWeight semiBold = FontWeight.w600;
   static const FontWeight extraBold = FontWeight.w800;
 
-  static const TextStyle display = TextStyle(
+  static TextStyle get display => TextStyle(
     fontFamily: fontFamily,
     fontSize: 40,
     height: 1.1,
     fontWeight: extraBold,
     letterSpacing: -1,
-    color: AppColors.ink,
   );
-  static const TextStyle title = TextStyle(
+  static TextStyle get title => TextStyle(
     fontFamily: fontFamily,
     fontSize: 28,
     height: 1.2,
     fontWeight: extraBold,
     letterSpacing: -0.5,
-    color: AppColors.ink,
   );
-  static const TextStyle subtitle = TextStyle(
+  static TextStyle get subtitle => TextStyle(
     fontFamily: fontFamily,
     fontSize: 18,
     height: 1.3,
     fontWeight: extraBold,
-    color: AppColors.ink,
   );
-  static const TextStyle body = TextStyle(
+  static TextStyle get body => TextStyle(
     fontFamily: fontFamily,
     fontSize: 15,
     height: 1.45,
     fontWeight: regular,
-    color: AppColors.ink,
   );
-  static const TextStyle label = TextStyle(
+  static TextStyle get label => TextStyle(
     fontFamily: fontFamily,
     fontSize: 13,
     height: 1.3,
     fontWeight: semiBold,
-    color: AppColors.ink,
   );
-  static const TextStyle caption = TextStyle(
+  static TextStyle get caption => TextStyle(
     fontFamily: fontFamily,
     fontSize: 12,
     height: 1.4,
     fontWeight: regular,
     color: AppColors.inkMuted,
   );
-  static const TextStyle button = TextStyle(
+  static TextStyle get button => TextStyle(
     fontFamily: fontFamily,
     fontSize: 15,
     height: 1.2,
     fontWeight: extraBold,
-    color: AppColors.ink,
   );
 
-  static const TextTheme textTheme = TextTheme(
+  static TextTheme get textTheme => TextTheme(
     displayLarge: display,
     displayMedium: display,
     displaySmall: title,

@@ -86,7 +86,7 @@ class _AuthSheet extends StatelessWidget {
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(AuthSheetLayout.sheetCornerRadius),
             ),
-            border: Border.all(color: AppColors.ink, width: AppBorders.width),
+            border: Border.all(color: AppColors.outline, width: AppBorders.width),
           ),
           child: SafeArea(
             top: false,
@@ -121,7 +121,7 @@ class _SheetHandle extends StatelessWidget {
     return Container(
       width: 40,
       height: 5,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.ink,
         borderRadius: AppRadii.pillAll,
       ),

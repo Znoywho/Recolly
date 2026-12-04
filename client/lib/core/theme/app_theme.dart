@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'app_typography.dart';
 
 export 'app_colors.dart';
 export 'app_typography.dart';
+export 'theme_controller.dart';
 
 abstract final class AppSpacing {
   static const double xxs = 4;
@@ -30,33 +32,34 @@ abstract final class AppRadii {
 abstract final class AppBorders {
   static const double width = 2.5;
 
-  static const BorderSide side = BorderSide(color: AppColors.ink, width: width);
+  static BorderSide get side =>
+      BorderSide(color: AppColors.outline, width: width);
 }
 
 abstract final class AppShadows {
   static const Offset offset = Offset(0, 4);
 
-  static const List<BoxShadow> hard = [
-    BoxShadow(color: AppColors.ink, offset: offset),
+  static List<BoxShadow> get hard => [
+    BoxShadow(color: AppColors.outline, offset: offset),
   ];
   static const List<BoxShadow> none = [];
 }
 
 abstract final class AppTheme {
   static BoxDecoration brutalBox({
-    Color color = AppColors.white,
+    Color? color,
     BorderRadius borderRadius = AppRadii.cardAll,
     bool hasBorder = true,
     bool hasShadow = true,
   }) => BoxDecoration(
-    color: color,
+    color: color ?? AppColors.white,
     borderRadius: borderRadius,
     border: hasBorder ? Border.fromBorderSide(AppBorders.side) : null,
     boxShadow: hasShadow ? AppShadows.hard : AppShadows.none,
   );
 
-  static const ColorScheme colorScheme = ColorScheme(
-    brightness: Brightness.light,
+  static ColorScheme get colorScheme => ColorScheme(
+    brightness: AppColors.palette.brightness,
     primary: AppColors.green,
     onPrimary: AppColors.ink,
     secondary: AppColors.teal,
@@ -68,12 +71,12 @@ abstract final class AppTheme {
     surface: AppColors.white,
     onSurface: AppColors.ink,
     onSurfaceVariant: AppColors.inkMuted,
-    outline: AppColors.ink,
-    outlineVariant: AppColors.ink,
+    outline: AppColors.outline,
+    outlineVariant: AppColors.outline,
     surfaceTint: Colors.transparent,
     inverseSurface: AppColors.ink,
     onInverseSurface: AppColors.white,
-    shadow: AppColors.ink,
+    shadow: AppColors.outline,
   );
 
   static ButtonStyle _buttonStyle(Color background) => ButtonStyle(
@@ -85,28 +88,45 @@ abstract final class AppTheme {
     foregroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
           ? AppColors.inkMuted
-          : AppColors.ink,
+          : AppColors.onColor(background),
     ),
     overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     elevation: const WidgetStatePropertyAll(0),
     shadowColor: const WidgetStatePropertyAll(Colors.transparent),
-    textStyle: const WidgetStatePropertyAll(AppTypography.button),
+    textStyle: WidgetStatePropertyAll(AppTypography.button),
     padding: const WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
     ),
-    shape: const WidgetStatePropertyAll(
+    shape: WidgetStatePropertyAll(
       RoundedRectangleBorder(
         borderRadius: AppRadii.pillAll,
         side: AppBorders.side,
       ),
     ),
-    side: const WidgetStatePropertyAll(AppBorders.side),
+    side: WidgetStatePropertyAll(AppBorders.side),
   );
 
   static OutlineInputBorder _inputBorder(BorderSide side) =>
       OutlineInputBorder(borderRadius: AppRadii.inputAll, borderSide: side);
 
-  static ThemeData light() => ThemeData(
+  /// Builds the theme for the light palette.
+  static ThemeData light() => forPalette(AppPalette.light);
+
+  /// Builds the theme for the dark palette.
+  static ThemeData dark() => forPalette(AppPalette.dark);
+
+  /// Makes [palette] the active palette and builds its theme.
+  static ThemeData forPalette(AppPalette palette) {
+    AppColors.use(palette);
+    return _build();
+  }
+
+  static TextTheme get _textTheme => AppTypography.textTheme.apply(
+    bodyColor: AppColors.ink,
+    displayColor: AppColors.ink,
+  );
+
+  static ThemeData _build() => ThemeData(
     useMaterial3: true,
     fontFamily: AppTypography.fontFamily,
     colorScheme: colorScheme,
@@ -114,18 +134,21 @@ abstract final class AppTheme {
     canvasColor: AppColors.cream,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
-    textTheme: AppTypography.textTheme,
-    primaryTextTheme: AppTypography.textTheme,
-    iconTheme: const IconThemeData(color: AppColors.ink),
-    appBarTheme: const AppBarTheme(
+    textTheme: _textTheme,
+    primaryTextTheme: _textTheme,
+    iconTheme: IconThemeData(color: AppColors.ink),
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.cream,
       foregroundColor: AppColors.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: AppTypography.title,
+      titleTextStyle: AppTypography.title.copyWith(color: AppColors.ink),
+      systemOverlayStyle: AppColors.palette.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
     ),
-    cardTheme: const CardThemeData(
+    cardTheme: CardThemeData(
       color: AppColors.white,
       elevation: 0,
       margin: EdgeInsets.zero,
@@ -145,7 +168,7 @@ abstract final class AppTheme {
     ),
     textButtonTheme: TextButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: const WidgetStatePropertyAll(AppColors.ink),
+        foregroundColor: WidgetStatePropertyAll(AppColors.ink),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         textStyle: WidgetStatePropertyAll(
           AppTypography.button.copyWith(decoration: TextDecoration.underline),
@@ -155,8 +178,8 @@ abstract final class AppTheme {
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: AppColors.white,
-      labelStyle: AppTypography.label,
-      floatingLabelStyle: AppTypography.label,
+      labelStyle: AppTypography.label.copyWith(color: AppColors.ink),
+      floatingLabelStyle: AppTypography.label.copyWith(color: AppColors.ink),
       hintStyle: AppTypography.caption,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -172,7 +195,7 @@ abstract final class AppTheme {
         AppBorders.side.copyWith(color: AppColors.coral),
       ),
     ),
-    chipTheme: const ChipThemeData(
+    chipTheme: ChipThemeData(
       backgroundColor: AppColors.white,
       selectedColor: AppColors.yellow,
       disabledColor: AppColors.disabled,
@@ -181,37 +204,37 @@ abstract final class AppTheme {
       shape: StadiumBorder(side: AppBorders.side),
       showCheckmark: false,
     ),
-    dialogTheme: const DialogThemeData(
+    dialogTheme: DialogThemeData(
       backgroundColor: AppColors.white,
       elevation: 0,
-      titleTextStyle: AppTypography.subtitle,
-      contentTextStyle: AppTypography.body,
+      titleTextStyle: AppTypography.subtitle.copyWith(color: AppColors.ink),
+      contentTextStyle: AppTypography.body.copyWith(color: AppColors.ink),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadii.cardAll,
         side: AppBorders.side,
       ),
     ),
-    dividerTheme: const DividerThemeData(
-      color: AppColors.ink,
+    dividerTheme: DividerThemeData(
+      color: AppColors.outline,
       thickness: AppBorders.width,
       space: AppSpacing.lg,
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
+    progressIndicatorTheme: ProgressIndicatorThemeData(
       color: AppColors.ink,
       linearTrackColor: AppColors.white,
       circularTrackColor: Colors.transparent,
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: const WidgetStatePropertyAll(AppColors.white),
+      thumbColor: WidgetStatePropertyAll(AppColors.white),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? AppColors.green
             : AppColors.disabled,
       ),
-      trackOutlineColor: const WidgetStatePropertyAll(AppColors.ink),
+      trackOutlineColor: WidgetStatePropertyAll(AppColors.outline),
       trackOutlineWidth: const WidgetStatePropertyAll(AppBorders.width),
     ),
-    snackBarTheme: const SnackBarThemeData(
+    snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.ink,
       contentTextStyle: TextStyle(
         fontFamily: AppTypography.fontFamily,

@@ -12,6 +12,7 @@ import 'personal_data.dart';
 import 'widgets/profile_card.dart';
 import 'widgets/settings_toggle_card.dart';
 import 'widgets/sleep_goal_card.dart';
+import 'widgets/theme_picker_dialog.dart';
 
 class PersonalPage extends StatefulWidget {
   const PersonalPage({super.key});
@@ -151,8 +152,14 @@ class _PersonalPageState extends State<PersonalPage> {
               AppSpacing.whitespace,
             ),
             children: [
-              const Text('Cá nhân', style: AppTypography.title),
-              const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: [
+                  Expanded(child: Text('Cá nhân', style: AppTypography.title)),
+                  const SizedBox(width: AppSpacing.sm),
+                  const _ThemeButton(),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
               ..._buildBody(snapshot),
             ],
           ),
@@ -240,6 +247,29 @@ class _PersonalPageState extends State<PersonalPage> {
   }
 }
 
+// Opens the theme picker. Figma: "Chọn giao diện" 412:1095.
+class _ThemeButton extends StatelessWidget {
+  const _ThemeButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Chọn giao diện sáng hoặc tối',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => ThemePickerDialog.show(context),
+        child: const Padding(
+          // Grows the tap target without changing the badge's look.
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: BrutalBadge(label: 'Sáng / Tối'),
+        ),
+      ),
+    );
+  }
+}
+
 class _GoogleAccountCard extends StatelessWidget {
   const _GoogleAccountCard({required this.isConnected, required this.onTap});
 
@@ -257,7 +287,7 @@ class _GoogleAccountCard extends StatelessWidget {
         child: BrutalCard(
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text('Tài khoản Google', style: AppTypography.body),
               ),
               BrutalBadge(

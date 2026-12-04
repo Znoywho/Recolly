@@ -402,7 +402,7 @@ class _VoiceInputPageState extends State<VoiceInputPage> {
     final picked = await showModalBottomSheet<T>(
       context: context,
       backgroundColor: AppColors.cream,
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         side: AppBorders.side,
       ),
@@ -447,7 +447,7 @@ class _VoiceInputPageState extends State<VoiceInputPage> {
           children: [
             const TopBar(badge: '1 / 2'),
             const SizedBox(height: AppSpacing.lg),
-            const Text('Nói lịch của bạn', style: AppTypography.title),
+            Text('Nói lịch của bạn', style: AppTypography.title),
             const SizedBox(height: AppSpacing.lg),
             Center(child: micButton()),
             const SizedBox(height: AppSpacing.sm),
@@ -456,7 +456,7 @@ class _VoiceInputPageState extends State<VoiceInputPage> {
             resultCard(),
             if (step == VoiceStep.done && draft != null) ...[
               const SizedBox(height: AppSpacing.md),
-              const Text('Kiểm tra lại nhé', style: AppTypography.subtitle),
+              Text('Kiểm tra lại nhé', style: AppTypography.subtitle),
               const SizedBox(height: AppSpacing.xs),
               draftTable(draft!),
             ],
@@ -504,7 +504,10 @@ class _VoiceInputPageState extends State<VoiceInputPage> {
                 color: color,
                 borderRadius: AppRadii.pillAll,
               ),
-              child: const Icon(Icons.mic_none, size: 52),
+              child: OnColor(
+                color: color,
+                child: const Icon(Icons.mic_none, size: 52),
+              ),
             ),
           ),
         ],
@@ -529,7 +532,7 @@ class _VoiceInputPageState extends State<VoiceInputPage> {
           decoration: BoxDecoration(
             color: dot,
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.ink, width: 1.5),
+            border: Border.all(color: AppColors.outline, width: 1.5),
           ),
         ),
         const SizedBox(width: AppSpacing.xs),

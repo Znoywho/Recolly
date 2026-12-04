@@ -30,7 +30,7 @@ class SleepGoalCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text('Mục tiêu giấc ngủ', style: AppTypography.body),
               ),
               BrutalBadge(label: hoursLabel(hours)),

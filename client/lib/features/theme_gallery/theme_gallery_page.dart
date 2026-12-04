@@ -94,7 +94,7 @@ class _NavSamplesState extends State<_NavSamples> {
 class _ColorPalette extends StatelessWidget {
   const _ColorPalette();
 
-  static const List<(String, Color)> _swatches = [
+  static final List<(String, Color)> _swatches = [
     ('cream', AppColors.cream),
     ('teal', AppColors.teal),
     ('green', AppColors.green),
@@ -136,7 +136,7 @@ class _ColorPalette extends StatelessWidget {
                               AppRadii.card - AppBorders.width,
                             ),
                           ),
-                          border: const Border(bottom: AppBorders.side),
+                          border: Border(bottom: AppBorders.side),
                         ),
                       ),
                       Padding(
@@ -163,7 +163,7 @@ class _ColorPalette extends StatelessWidget {
 class _TypeScale extends StatelessWidget {
   const _TypeScale();
 
-  static const List<(String, TextStyle, String)> _samples = [
+  static final List<(String, TextStyle, String)> _samples = [
     ('display · ExtraBold', AppTypography.display, '72%'),
     ('title · ExtraBold', AppTypography.title, 'Chào buổi sáng'),
     ('subtitle · ExtraBold', AppTypography.subtitle, 'Kiểm tra lại lịch học'),
@@ -207,7 +207,7 @@ class _CardSamples extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         BrutalCard(
@@ -319,9 +319,9 @@ class _BadgeSamples extends StatelessWidget {
       children: [
         for (final chronotype in Chronotype.values)
           ChronotypeBadge(chronotype: chronotype),
-        const BrutalBadge(label: 'Giờ vàng', color: AppColors.green),
-        const BrutalBadge(label: 'AI xếp', color: AppColors.teal),
-        const BrutalBadge(label: 'Trễ hạn', color: AppColors.coral),
+        BrutalBadge(label: 'Giờ vàng', color: AppColors.green),
+        BrutalBadge(label: 'AI xếp', color: AppColors.teal),
+        BrutalBadge(label: 'Trễ hạn', color: AppColors.coral),
       ],
     );
   }
@@ -352,9 +352,7 @@ class _MaterialSamplesState extends State<_MaterialSamples> {
         const SizedBox(height: AppSpacing.md),
         Row(
           children: [
-            const Expanded(
-              child: Text('Nhắc đi ngủ', style: AppTypography.subtitle),
-            ),
+            Expanded(child: Text('Nhắc đi ngủ', style: AppTypography.subtitle)),
             Switch(
               value: _isReminderEnabled,
               onChanged: (value) => setState(() => _isReminderEnabled = value),

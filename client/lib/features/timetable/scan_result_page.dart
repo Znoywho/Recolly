@@ -214,30 +214,33 @@ class _ScanResultPageState extends State<ScanResultPage> {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.sm),
         decoration: AppTheme.brutalBox(color: AppColors.yellow),
-        child: Row(
-          children: [
-            const Icon(Icons.date_range),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Học kỳ: ${dateText(semesterStart)} → ${dateText(semesterEnd)}',
-                    style: AppTypography.label.copyWith(
-                      fontWeight: AppTypography.extraBold,
+        child: OnColor(
+          color: AppColors.yellow,
+          child: Row(
+            children: [
+              const Icon(Icons.date_range),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Học kỳ: ${dateText(semesterStart)} → ${dateText(semesterEnd)}',
+                      style: AppTypography.label.copyWith(
+                        fontWeight: AppTypography.extraBold,
+                      ),
                     ),
-                  ),
-                  if (guessedSemester)
-                    const Text(
-                      'Ảnh chỉ có 1 tuần nên mình đoán 15 tuần. Chạm để sửa.',
-                      style: AppTypography.body,
-                    ),
-                ],
+                    if (guessedSemester)
+                      Text(
+                        'Ảnh chỉ có 1 tuần nên mình đoán 15 tuần. Chạm để sửa.',
+                        style: AppTypography.body,
+                      ),
+                  ],
+                ),
               ),
-            ),
-            const Icon(Icons.edit),
-          ],
+              const Icon(Icons.edit),
+            ],
+          ),
         ),
       ),
     );
@@ -259,44 +262,44 @@ class _ScanResultPageState extends State<ScanResultPage> {
       decoration: AppTheme.brutalBox(
         color: nonePicked ? AppColors.cream : AppColors.white,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Checkbox(
-            tristate: true,
-            value: allPicked ? true : (nonePicked ? false : null),
-            onChanged: saving
-                ? null
-                : (_) => setState(() {
-                    for (final i in indexes) {
-                      picked[i] = !allPicked;
-                    }
-                  }),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(first.name, style: AppTypography.subtitle),
-                if (details.isNotEmpty)
-                  Text(details, style: AppTypography.body),
-                if (unsure) ...[
-                  const SizedBox(height: AppSpacing.xxs),
-                  const BrutalBadge(
-                    label: 'Kiểm tra lại',
-                    color: AppColors.coral,
+      child: OnColor(
+        color: nonePicked ? AppColors.cream : AppColors.white,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Checkbox(
+              tristate: true,
+              value: allPicked ? true : (nonePicked ? false : null),
+              onChanged: saving
+                  ? null
+                  : (_) => setState(() {
+                      for (final i in indexes) {
+                        picked[i] = !allPicked;
+                      }
+                    }),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(first.name, style: AppTypography.subtitle),
+                  if (details.isNotEmpty)
+                    Text(details, style: AppTypography.body),
+                  if (unsure) ...[
+                    const SizedBox(height: AppSpacing.xxs),
+                    BrutalBadge(label: 'Kiểm tra lại', color: AppColors.coral),
+                  ],
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [for (final i in indexes) sessionChip(i)],
                   ),
                 ],
-                const SizedBox(height: AppSpacing.xs),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [for (final i in indexes) sessionChip(i)],
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -313,17 +316,20 @@ class _ScanResultPageState extends State<ScanResultPage> {
           color: needsCheck(s) ? AppColors.coral : AppColors.teal,
           borderRadius: AppRadii.pillAll,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${shortDayName(s.dayOfWeek)} '
-              '${s.startTime.toJson()}–${s.endTime.toJson()}',
-              style: AppTypography.label,
-            ),
-            const SizedBox(width: AppSpacing.xxs),
-            const Icon(Icons.edit, size: 14),
-          ],
+        child: OnColor(
+          color: needsCheck(s) ? AppColors.coral : AppColors.teal,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${shortDayName(s.dayOfWeek)} '
+                '${s.startTime.toJson()}–${s.endTime.toJson()}',
+                style: AppTypography.label,
+              ),
+              const SizedBox(width: AppSpacing.xxs),
+              const Icon(Icons.edit, size: 14),
+            ],
+          ),
         ),
       ),
     );
@@ -362,18 +368,18 @@ class _ScanResultPageState extends State<ScanResultPage> {
                           color: AppColors.yellow,
                           borderRadius: AppRadii.pillAll,
                         ),
-                        child: const Text('2 / 2', style: AppTypography.label),
+                        child: OnColor(
+                          color: AppColors.yellow,
+                          child: Text('2 / 2', style: AppTypography.label),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  const Text(
-                    'Kiểm tra lại lịch học',
-                    style: AppTypography.title,
-                  ),
+                  Text('Kiểm tra lại lịch học', style: AppTypography.title),
                   const SizedBox(height: AppSpacing.md),
                   if (subjects.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(bottom: AppSpacing.md),
                       child: Text(
                         'Chưa có môn nào. Bấm "Thêm môn" để nhập tay nhé.',
@@ -383,7 +389,7 @@ class _ScanResultPageState extends State<ScanResultPage> {
                   if (subjects.isNotEmpty) ...[
                     semesterBar(),
                     const SizedBox(height: AppSpacing.md),
-                    const Text(
+                    Text(
                       'Bỏ tick môn đọc sai, chạm vào buổi học để sửa.',
                       style: AppTypography.body,
                     ),

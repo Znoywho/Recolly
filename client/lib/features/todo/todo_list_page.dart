@@ -155,7 +155,7 @@ class _TodoListPageState extends State<TodoListPage> {
             children: [
               const TopBar(),
               const SizedBox(height: AppSpacing.lg),
-              const Text('Việc cần làm', style: AppTypography.title),
+              Text('Việc cần làm', style: AppTypography.title),
               const SizedBox(height: AppSpacing.md),
               Wrap(
                 spacing: AppSpacing.xs,
@@ -257,7 +257,10 @@ class _TodoListPageState extends State<TodoListPage> {
                 color: AppColors.coral,
                 hasShadow: false,
               ),
-              child: const Icon(Icons.delete, color: AppColors.ink),
+              child: OnColor(
+                color: AppColors.coral,
+                child: const Icon(Icons.delete),
+              ),
             ),
             child: TodoTile(
               todo: todo,
@@ -286,7 +289,7 @@ class TopBar extends StatelessWidget {
           size: 40,
           onPressed: () => Navigator.maybePop(context),
         ),
-        const Expanded(
+        Expanded(
           child: Text(
             'Recolly',
             textAlign: TextAlign.center,
@@ -337,7 +340,12 @@ class TodoTile extends StatelessWidget {
                     borderRadius: const BorderRadius.all(Radius.circular(6)),
                     hasShadow: false,
                   ),
-                  child: done ? const Icon(Icons.check, size: 16) : null,
+                  child: done
+                      ? OnColor(
+                          color: AppColors.green,
+                          child: const Icon(Icons.check, size: 16),
+                        )
+                      : null,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -393,10 +401,13 @@ class TodoTile extends StatelessWidget {
 }
 
 class TodoTag extends StatelessWidget {
-  const TodoTag({super.key, required this.label, this.color = AppColors.white});
+  const TodoTag({super.key, required this.label, this._color});
 
   final String label;
-  final Color color;
+  final Color? _color;
+
+  /// Defaults to [AppColors.white].
+  Color get color => _color ?? AppColors.white;
 
   @override
   Widget build(BuildContext context) {
@@ -407,9 +418,14 @@ class TodoTag extends StatelessWidget {
         borderRadius: AppRadii.pillAll,
         hasShadow: false,
       ),
-      child: Text(
-        label,
-        style: AppTypography.label.copyWith(fontWeight: AppTypography.semiBold),
+      child: OnColor(
+        color: color,
+        child: Text(
+          label,
+          style: AppTypography.label.copyWith(
+            fontWeight: AppTypography.semiBold,
+          ),
+        ),
       ),
     );
   }

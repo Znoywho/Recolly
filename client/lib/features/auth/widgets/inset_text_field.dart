@@ -47,7 +47,7 @@ class _InsetTextFieldState extends State<InsetTextField> {
   Widget build(BuildContext context) {
     final errorText = widget.errorText;
     final helperText = errorText ?? widget.helperText;
-    final outlineColor = errorText == null ? AppColors.ink : AppColors.danger;
+    final outlineColor = errorText == null ? AppColors.outline : AppColors.danger;
     const radius = BorderRadius.all(
       Radius.circular(InsetTextField.cornerRadius),
     );

@@ -24,7 +24,7 @@ class GoogleCalendarSheet extends StatefulWidget {
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: AppColors.ink.withValues(alpha: 0.22),
+      barrierColor: AppColors.scrim.withValues(alpha: 0.22),
       builder: (_) => const GoogleCalendarSheet(),
     );
   }
@@ -151,7 +151,7 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
     // Figma 331:51, tap outside = cancel
     final ok = await showDialog<bool>(
       context: context,
-      barrierColor: AppColors.ink.withValues(alpha: 0.22),
+      barrierColor: AppColors.scrim.withValues(alpha: 0.22),
       builder: (context) => Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -251,14 +251,14 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
                 child: Container(
                   width: 48,
                   height: 5,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.ink,
                     borderRadius: AppRadii.pillAll,
                   ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              const Text('Google Calendar', style: AppTypography.title),
+              Text('Google Calendar', style: AppTypography.title),
               const SizedBox(height: AppSpacing.sm),
               ...body(),
             ],
@@ -329,7 +329,7 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
         ],
       ),
       const SizedBox(height: AppSpacing.lg),
-      const Text('Cách đồng bộ', style: AppTypography.subtitle),
+      Text('Cách đồng bộ', style: AppTypography.subtitle),
       const SizedBox(height: AppSpacing.sm),
       for (final mode in const [SyncMode.push, SyncMode.off]) ...[
         modeOption(mode, s.syncMode),
@@ -376,32 +376,37 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
             color: selected ? AppColors.yellow : AppColors.white,
             borderRadius: AppRadii.cardAll,
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                size: 22,
-                color: AppColors.ink,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: AppTypography.label),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      detail,
-                      style: AppTypography.body.copyWith(
-                        fontSize: 14,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
+          child: OnColor(
+            color: selected ? AppColors.yellow : AppColors.white,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  size: 22,
+                  color: AppColors.ink,
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTypography.label),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        detail,
+                        style: AppTypography.body.copyWith(
+                          fontSize: 14,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -420,16 +425,19 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
           color: busy ? AppColors.disabled : AppColors.coral,
           borderRadius: AppRadii.pillAll,
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.link_off, size: 18, color: color),
-            const SizedBox(width: AppSpacing.xs),
-            Text(
-              'Ngắt kết nối',
-              style: AppTypography.button.copyWith(color: color),
-            ),
-          ],
+        child: OnColor(
+          color: busy ? AppColors.disabled : AppColors.coral,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.link_off, size: 18, color: color),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                'Ngắt kết nối',
+                style: AppTypography.button.copyWith(color: color),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -453,7 +461,10 @@ class _GoogleCalendarSheetState extends State<GoogleCalendarSheet> {
         color: color,
         borderRadius: AppRadii.pillAll,
       ),
-      child: Text(text, style: AppTypography.label),
+      child: OnColor(
+        color: color,
+        child: Text(text, style: AppTypography.label),
+      ),
     );
   }
 }

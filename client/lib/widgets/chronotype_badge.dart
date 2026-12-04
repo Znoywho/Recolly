@@ -17,10 +17,7 @@ extension ChronotypePresentation on Chronotype {
     Chronotype.wolf => AppColors.slate,
   };
 
-  Color get badgeForegroundColor => switch (this) {
-    Chronotype.wolf => AppColors.white,
-    Chronotype.lion || Chronotype.bear => AppColors.ink,
-  };
+  Color get badgeForegroundColor => AppColors.onColor(badgeColor);
 
   IconData get icon => switch (this) {
     Chronotype.lion => Icons.wb_sunny_rounded,
