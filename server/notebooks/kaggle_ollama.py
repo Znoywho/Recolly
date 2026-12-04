@@ -298,19 +298,39 @@ def wait_for_tunnel_url(log_path: str, timeout_seconds: int = 60) -> str:
     deadline = time.time() + timeout_seconds
     while time.time() < deadline:
         with open(log_path) as log_file:
-            match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", log_file.read())
+            text = log_file.read()
+        match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", text)
         if match:
             return match.group(0)
+        failure = re.search(r".*provisioning failed.*", text)
+        if failure:  # e.g. status 429: too many quick tunnels from this IP lately
+            raise RuntimeError(failure.group(0))
         time.sleep(1)
     raise RuntimeError(f"No tunnel URL found, see {log_path}")
 
 
-tunnel_process = start_tunnel(OLLAMA_PORT, TUNNEL_LOG_PATH)
-public_url = wait_for_tunnel_url(TUNNEL_LOG_PATH)
-asr_tunnel_process = start_tunnel(ASR_PORT, ASR_TUNNEL_LOG_PATH)
-asr_public_url = wait_for_tunnel_url(ASR_TUNNEL_LOG_PATH)
+def start_tunnel_with_retry(port: int, log_path: str, attempts: int = 5,
+                            first_wait_seconds: int = 30) -> tuple[subprocess.Popen, str]:
+    """Start a quick tunnel and return (process, URL); on a failure (Cloudflare's 429) wait, doubling, and retry."""
+    wait_seconds = first_wait_seconds
+    for attempt in range(1, attempts + 1):
+        process = start_tunnel(port, log_path)
+        try:
+            return process, wait_for_tunnel_url(log_path)
+        except RuntimeError as error:
+            process.terminate()
+            if attempt == attempts:
+                raise
+            print(f"Tunnel for port {port} failed ({error}); retry {attempt + 1}/{attempts} in {wait_seconds} s")
+            time.sleep(wait_seconds)
+            wait_seconds *= 2
 
-print("Put these lines in the Recolly server .env, then: docker compose restart server\n")
+
+tunnel_process, public_url = start_tunnel_with_retry(OLLAMA_PORT, TUNNEL_LOG_PATH)
+asr_tunnel_process, asr_public_url = start_tunnel_with_retry(ASR_PORT, ASR_TUNNEL_LOG_PATH)
+
+# `restart` keeps the old container and its old env; `up -d` recreates it with the new .env
+print("Put these lines in the Recolly server .env, then: docker compose up -d server voice-worker\n")
 print(f"OLLAMA_BASE_URL={public_url}")
 print(f"OLLAMA_MODEL={MODEL_NAMES[0]}")
 print(f"ASR_BASE_URL={asr_public_url}")

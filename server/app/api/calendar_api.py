@@ -42,14 +42,16 @@ def get_calendar_status(user: CurrentUser, db: DbSession):
 def connect_calendar(body: GoogleSignInRequest, user: CurrentUser, db: DbSession, google: GoogleDep):
     """G6 · Connect (or re-grant) Google Calendar with a new `server_auth_code`."""
     try:
-        grant = google.exchange_code(body.server_auth_code)
+        grant = google.exchange_code(body.server_auth_code, require_identity=False)
     except GoogleUnavailable as exc:
         raise calendar_sync.api_error(exc) from exc
     except GoogleError as exc:
+        logger.warning("Calendar connect user=%s: Google code rejected (%s)", user.id, exc)
         raise ApiError(400, "GOOGLE_CODE_INVALID", "Google rejected the server_auth_code") from exc
     if CALENDAR_SCOPE not in grant.scopes:
         raise ApiError(403, "GOOGLE_SCOPE_MISSING", "Google Calendar scope not granted")
     if calendar_sync.save_connection(db, user, grant, google) is None:
+        logger.warning("Calendar connect user=%s: Google sent no refresh token", user.id)
         raise ApiError(400, "GOOGLE_CODE_INVALID",
                        "Google sent no refresh token; request offline access (forceCodeForRefreshToken)")
     db.flush()

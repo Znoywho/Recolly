@@ -58,6 +58,14 @@ def test_connecting_queues_existing_events(client, auth, google):
     assert get_event(client, auth, event)["sync_status"] == "pending"
 
 
+def test_reconnect_with_calendar_only_code(client, auth, user, google):
+    """The sync screen asks only for the calendar scope: no id_token, so no sub or email."""
+    google.add_grant("code", sub=None, email="", calendar=True)
+    response = client.post(f"{API}/calendar/connection", json={"server_auth_code": "code"}, headers=auth)
+    assert response.status_code == 200, response.text
+    assert response.json()["google_email"] == user.email
+
+
 def test_connect_errors(client, auth, google):
     google.add_grant("no-scope", sub="sub", email="sv@gmail.com", calendar=False)
     google.add_grant("no-refresh", sub="sub", email="sv@gmail.com", calendar=True, refresh_token=None)
@@ -469,3 +477,100 @@ def test_disconnect_deletes_only_the_calendar_the_app_created(client, auth, goog
                               headers=auth).json()["calendar_id"]
     assert client.delete(f"{API}/calendar/connection", headers=auth).status_code == 204
     assert calendar_id not in google.calendars and "primary" in google.calendars
+
+
+def push_only_sync(client, headers, google):
+    """Run the automatic push (sync with pull=False) the way calendar_autopush does."""
+    from app.db.session import SessionLocal
+    from app.models.user import User
+
+    with SessionLocal() as db:
+        user = db.get(User, uuid.UUID(client.get(f"{API}/users/me", headers=headers).json()["id"]))
+        result = calendar_sync.sync(db, user, google, pull=False)
+        db.commit()
+    return result
+
+
+def test_an_edit_made_while_google_answers_is_pushed_next(client, connected, google, monkeypatch):
+    event = create_event(client, connected)
+    insert = google.insert_event
+
+    def insert_while_the_user_edits(*args, **kwargs):
+        saved = insert(*args, **kwargs)  # Google has v1; the answer is still on its way back
+        client.patch(f"{API}/events/{event['id']}", json={"title": "Họp lớp"}, headers=connected)
+        return saved
+
+    monkeypatch.setattr(google, "insert_event", insert_while_the_user_edits)
+    push_only_sync(client, connected, google)
+    assert get_event(client, connected, event)["sync_status"] == "pending"
+
+    monkeypatch.setattr(google, "insert_event", insert)
+    assert sync(client, connected)["pushed"] == 1
+    assert google.events()[0]["summary"] == "Họp lớp"
+
+
+def test_an_edit_loaded_before_a_push_still_becomes_pending(client, connected, google):
+    from app.db.session import SessionLocal
+    from app.models.event import Event
+    from app.models.user import User
+    from app.service.event_service import mark_changed
+
+    event = create_event(client, connected)
+    with SessionLocal() as api_db:
+        stale = api_db.get(Event, uuid.UUID(event["id"]))  # loaded while still pending
+        assert sync(client, connected)["pushed"] == 1  # another transaction marks it synced
+        stale.title = "Họp lớp"
+        mark_changed(stale, api_db.get(User, stale.user_id))
+        api_db.commit()
+    assert get_event(client, connected, event)["sync_status"] == "pending"
+    assert sync(client, connected)["pushed"] == 1
+    assert google.events()[0]["summary"] == "Họp lớp"
+
+
+def test_daily_job_retries_pushes_that_failed(client, connected, google):
+    from app.jobs.calendar_maintenance import run_calendar_maintenance
+
+    google.down = True
+    event = create_event(client, connected)
+    client.post(f"{API}/calendar/sync", headers=connected)  # Google is down: the event waits
+    google.down = False
+    assert run_calendar_maintenance(google) == {"push_only": 1}
+    assert get_event(client, connected, event)["sync_status"] == "synced"
+    assert [e["summary"] for e in google.events()] == ["Họp nhóm"]
+
+
+def test_two_way_edit_while_patching_then_a_google_edit_merges_cleanly(client, connected, google, monkeypatch):
+    two_way(client, connected)
+    event = create_event(client, connected)
+    sync(client, connected)
+    client.patch(f"{API}/events/{event['id']}", json={"title": "Họp lớp"}, headers=connected)
+    patch = google.patch_event
+
+    def patch_while_the_user_edits(*args, **kwargs):
+        saved = patch(*args, **kwargs)
+        client.patch(f"{API}/events/{event['id']}", json={"title": "Họp lớp 2"}, headers=connected)
+        return saved
+
+    monkeypatch.setattr(google, "patch_event", patch_while_the_user_edits)
+    push_only_sync(client, connected, google)
+    monkeypatch.setattr(google, "patch_event", patch)
+    # Google now holds "Họp lớp" (the base); the user changes the room there, the app has "Họp lớp 2".
+    google.edit_on_google(uuid.UUID(event["id"]).hex, location="Phòng C2.01")
+    assert sync(client, connected)["conflicts"] == 0
+    [item] = google.events()
+    assert (item["summary"], item["location"]) == ("Họp lớp 2", "Phòng C2.01")
+
+
+def test_an_event_deleted_while_its_first_push_is_in_flight_leaves_nothing_on_google(client, connected, google,
+                                                                                      monkeypatch):
+    event = create_event(client, connected)
+    insert = google.insert_event
+
+    def insert_while_the_user_deletes(*args, **kwargs):
+        saved = insert(*args, **kwargs)
+        client.delete(f"{API}/events/{event['id']}", headers=connected)  # knows no Google copy yet
+        return saved
+
+    monkeypatch.setattr(google, "insert_event", insert_while_the_user_deletes)
+    push_only_sync(client, connected, google)
+    assert google.events() == []

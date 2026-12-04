@@ -116,10 +116,10 @@ def save_connection(db: Session, user: User, grant: GoogleGrant,
         return conn
     encrypted = encrypt(grant.refresh_token)
     if conn is not None:
-        conn.google_email = grant.email
+        conn.google_email = grant.email or conn.google_email
         conn.refresh_token_encrypted = encrypted
         return conn
-    conn = CalendarConnection(user_id=user.id, google_email=grant.email,
+    conn = CalendarConnection(user_id=user.id, google_email=grant.email or user.email,
                               calendar_id=_target_calendar(user, grant, google),
                               sync_mode=SyncMode.PUSH, conflict_policy=ConflictPolicy.ASK,
                               refresh_token_encrypted=encrypted)
@@ -326,6 +326,19 @@ def apply_snapshot(event: Event, snap: dict[str, Any]) -> None:
     event.synced_snapshot = event_fields(event)
 
 
+def _committed_fields(db: Session, event: Event) -> dict[str, Any] | None:
+    """The merge fields of `event` as committed now (None once deleted), to spot an edit made while
+    Google was answering. Locks the row until this sync commits, so a later edit waits and then sets
+    `pending` again."""
+    columns = [getattr(Event, field) for field in MERGE_FIELDS]
+    row = db.execute(select(*columns).where(Event.id == event.id).with_for_update()).one_or_none()
+    if row is None:
+        return None
+    current = dict(zip(MERGE_FIELDS, row))
+    current["start_at"], current["end_at"] = _utc_iso(current["start_at"]), _utc_iso(current["end_at"])
+    return current
+
+
 def _mark_synced(event: Event, saved: dict[str, Any]) -> None:
     event.google_event_id = saved["id"]
     event.google_etag = saved.get("etag")
@@ -382,7 +395,23 @@ def _push_event(db: Session, google: GoogleClient, token: str, conn: CalendarCon
         event.sync_status = SyncStatus.ERROR
         result.failed += 1
         return
-    _mark_synced(event, saved)
+    current = _committed_fields(db, event)
+    if current is None:
+        # Deleted meanwhile, maybe before it had a Google id to queue a deletion with: remove the copy now.
+        try:
+            google.delete_event(token, conn.calendar_id, saved["id"])
+        except (GoogleAuthRevoked, GoogleUnavailable):
+            raise
+        except GoogleError as exc:
+            logger.warning("Delete of Google event %s failed: %s", saved["id"], exc)
+        return
+    if current != event_fields(event):
+        # Google has the version this sync read (still in `event`): make it the base and keep the
+        # newer edit pending, so the next push sends it without a false conflict.
+        event.google_event_id, event.google_etag = saved["id"], saved.get("etag")
+        event.synced_snapshot = event_fields(event)
+    else:
+        _mark_synced(event, saved)
     result.pushed += 1
 
 

@@ -56,3 +56,28 @@ def test_other_errors_are_not_retried(waits, status):
         google.insert_event("token", "primary", {})
     assert len(requests) == 1
     assert waits == []
+
+
+CALENDAR_ONLY_TOKEN = {"access_token": "a", "refresh_token": "r", "expires_in": 3600,
+                       "scope": "https://www.googleapis.com/auth/calendar.events"}
+
+
+@pytest.fixture
+def oauth_configured(monkeypatch):
+    """Pretend the server has OAuth client credentials."""
+    monkeypatch.setattr(google_client.Config, "GOOGLE_CLIENT_ID", "client-id")
+    monkeypatch.setattr(google_client.Config, "GOOGLE_CLIENT_SECRET", "secret")
+
+
+def test_calendar_only_code_is_accepted_without_identity(oauth_configured):
+    """A code granted for the calendar scope alone has no id_token: fine for connecting Calendar."""
+    google, _ = client_answering((200, CALENDAR_ONLY_TOKEN))
+    grant = google.exchange_code("code", require_identity=False)
+    assert (grant.sub, grant.email, grant.refresh_token) == (None, "", "r")
+
+
+def test_sign_in_still_needs_the_id_token(oauth_configured):
+    """Sign-in must know who the user is, so a code without an id_token is refused."""
+    google, _ = client_answering((200, CALENDAR_ONLY_TOKEN))
+    with pytest.raises(GoogleError):
+        google.exchange_code("code")

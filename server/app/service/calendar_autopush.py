@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from itertools import chain
 
 from sqlalchemy import event
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
@@ -42,7 +43,8 @@ def push_now(user_id: uuid.UUID, google: GoogleClient | None = None) -> None:
         try:
             calendar_sync.sync(db, user, google or get_google_client(), pull=False)
             db.commit()
-        except (GoogleError, ApiError) as exc:
+        # OperationalError: Postgres may abort a deadlock with a request editing the same events.
+        except (GoogleError, ApiError, OperationalError) as exc:
             db.rollback()
             logger.warning("Auto push for user %s failed: %s", user_id, exc)
 
