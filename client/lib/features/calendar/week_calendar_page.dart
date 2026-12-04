@@ -19,6 +19,9 @@ const int lastHour = 24;
 // Android Calendar's default day view uses 64 dp per hour and a 24 px minimum event
 const double hourHeight = 64;
 const double hourLabelWidth = 40;
+// Accent fills (yellow, coral) are the same in light and dark mode, so dark
+// text always reads on them, while AppColors.ink turns light in dark mode
+const Color onAccent = Color(0xFF111111);
 const double minBlockHeight = 28;
 // Below this a block shows one line: "Title · 07:30"
 const double compactBlockHeight = 44;
@@ -799,7 +802,8 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
               for (final (windows, stripe, tint, rail) in [
                 (
                   golden,
-                  AppColors.yellow,
+                  // 70 %: full yellow on a dark page looks like hazard tape
+                  AppColors.yellow.withValues(alpha: 0.7),
                   AppColors.yellow.withValues(alpha: 0.12),
                   AppColors.yellow,
                 ),
@@ -1138,7 +1142,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     bool ofDay(BiorhythmWindow w) => sameDay(w.start.toLocal(), selectedDay);
     final chips = [
       for (final w in goldenHours.where(ofDay))
-        bandLabel('☀ Giờ vàng', w, AppColors.yellow),
+        bandLabel('☀ Giờ vàng', w, AppColors.yellow, textColor: onAccent),
       for (final w in lowHours.where(ofDay))
         bandLabel('Giờ trũng', w, AppColors.white),
     ];
@@ -1149,7 +1153,12 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     );
   }
 
-  Widget bandLabel(String name, BiorhythmWindow w, Color color) {
+  Widget bandLabel(
+    String name,
+    BiorhythmWindow w,
+    Color color, {
+    Color? textColor,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: AppTheme.brutalBox(
@@ -1159,7 +1168,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
       ),
       child: Text(
         '$name ${shortHour(w.start.toLocal())}–${shortHour(w.end.toLocal())}',
-        style: AppTypography.label.copyWith(fontSize: 11),
+        style: AppTypography.label.copyWith(fontSize: 11, color: textColor),
       ),
     );
   }
@@ -1176,14 +1185,17 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.flag, size: 14, color: AppColors.ink),
+          const Icon(Icons.flag, size: 14, color: onAccent),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
               '${d.title} · ${hhmm(d.start)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.label.copyWith(fontSize: 12),
+              style: AppTypography.label.copyWith(
+                fontSize: 12,
+                color: onAccent,
+              ),
             ),
           ),
         ],
