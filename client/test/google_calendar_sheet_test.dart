@@ -27,15 +27,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Opening the sheet no longer switches two-way on by itself,
-    // but still clears the waiting conflicts (the mock starts with one).
+    // Two-way sync was removed: only one-way and paused are offered.
     expect((await repos.calendarSync.getStatus()).syncMode, SyncMode.push);
-    expect(await repos.calendarSync.listConflicts(), isEmpty);
     expect(find.text('Một chiều: app → Google'), findsOneWidget);
-
-    await tester.tap(find.text('Hai chiều'));
-    await tester.pumpAndSettle();
-    expect((await repos.calendarSync.getStatus()).syncMode, SyncMode.twoWay);
+    expect(find.text('Hai chiều'), findsNothing);
 
     await tester.tap(find.text('Tạm dừng'));
     await tester.pumpAndSettle();
@@ -48,5 +43,34 @@ void main() {
     await tester.tap(find.text('3 sự kiện chờ'));
     await tester.pumpAndSettle();
     expect(find.byType(CalendarPushPage), findsNothing);
+  });
+
+  testWidgets('a Google clash is left out until the user says to add it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      RepositoryScope(
+        repositories: AppRepositories.mock(),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const CalendarPushPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Mock G9: one study block already moved, one club meeting clashing
+    expect(find.textContaining('Đã tự dời 1 khối ôn'), findsOneWidget);
+    expect(find.textContaining('Trùng "Đi làm thêm"'), findsOneWidget);
+    expect(find.text('Đẩy 1 mục'), findsOneWidget);
+
+    await tester.tap(find.text('Vẫn thêm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đẩy 2 mục'), findsOneWidget);
+    expect(find.text('Bỏ qua'), findsOneWidget);
   });
 }

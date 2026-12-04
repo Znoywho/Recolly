@@ -11,7 +11,7 @@ from app.core.deps import CurrentUser, DbSession, response_context, user_tz
 from app.core.errors import ApiError, not_found, validation_error
 from app.core.timeutil import now_utc
 from app.models.enums import EventKind, EventSource
-from app.models.event import Event
+from app.models.event import Event, EventException
 from app.models.todo import Todo
 from app.models.user import User
 from app.repository.base_repository import BaseRepository
@@ -136,6 +136,9 @@ def update_event(id: uuid.UUID, body: EventUpdate, user: CurrentUser, db: DbSess
     """E4 · Edit an event (or the whole series); a synced event becomes `pending`; clashes as in E2."""
     event = _get_event(db, user, id)
     changes = body.changes()
+    occurrence = changes.pop("occurrence_start", None)
+    if occurrence is not None:
+        return _edit_occurrence(db, user, event, occurrence, changes, google)
     if changes.get("kind") is EventKind.CLASS and event.subject_id is None:
         raise validation_error("kind", "kind `class` is reserved for timetable events")
     if "todo_id" in changes:
@@ -153,10 +156,53 @@ def update_event(id: uuid.UUID, body: EventUpdate, user: CurrentUser, db: DbSess
     return saved_read(db, user, event, google)
 
 
+def _check_occurrence(user: User, event: Event, start: datetime) -> None:
+    """`start` must be a not-yet-changed occurrence of the recurring `event`."""
+    if not event.rrule:
+        raise validation_error("occurrence_start", "Only a recurring event has occurrences")
+    found = occurrences([event], start - timedelta(minutes=1), start + timedelta(minutes=1), user_tz(user))
+    if not any(o.start == start for o in found):
+        raise validation_error("occurrence_start", "Not an occurrence of this event (or already changed)")
+
+
+# Fields one occurrence may change; rule, kind and todo stay the series'.
+OCCURRENCE_FIELDS = {"title", "description", "location", "start_at", "end_at", "all_day"}
+
+
+def _edit_occurrence(db: Session, user: User, event: Event, start: datetime, changes: dict,
+                     google: GoogleClient) -> EventSaved:
+    """E4 for one occurrence: the series skips it (EventException) and a copy with the changes
+    takes its place; the series is pushed again so Google drops that date too (EXDATE)."""
+    _check_occurrence(user, event, start)
+    if extra := set(changes) - OCCURRENCE_FIELDS:
+        raise validation_error(sorted(extra)[0], "Cannot be changed for one occurrence")
+    moved = Event(user_id=user.id, title=event.title, description=event.description, location=event.location,
+                  start_at=start, end_at=start + (event.end_at - event.start_at), all_day=event.all_day,
+                  kind=event.kind, source=event.source, todo_id=event.todo_id,
+                  sync_status=initial_sync_status(user))
+    for field, value in changes.items():
+        setattr(moved, field, value)
+    if moved.end_at <= moved.start_at:
+        raise ApiError(400, "INVALID_RANGE", "end_at must be after start_at")
+    event.exceptions.append(EventException(original_start=start, moved_event=moved))
+    mark_changed(event, user)
+    db.add(moved)
+    db.flush()
+    return saved_read(db, user, moved, google)
+
+
 @router.delete("/{id}", status_code=204)
-def delete_event(id: uuid.UUID, user: CurrentUser, db: DbSession):
-    """E5 · Delete an event (the whole series); its Google copy goes on the next sync."""
+def delete_event(id: uuid.UUID, user: CurrentUser, db: DbSession,
+                 occurrence_start: Annotated[AwareDatetime | None, Query()] = None):
+    """E5 · Delete an event (the whole series), or only `occurrence_start` of a recurring one;
+    the Google copy follows on the next sync."""
     event = _get_event(db, user, id)
+    if occurrence_start is not None:
+        _check_occurrence(user, event, occurrence_start)
+        event.exceptions.append(EventException(original_start=occurrence_start))
+        mark_changed(event, user)
+        db.flush()
+        return Response(status_code=204)
     forget_google_copy(db, user, event)
     db.delete(event)
     db.flush()

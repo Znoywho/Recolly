@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
 import '../timetable/edit_subject_sheet.dart' show dateText, two;
-import '../todo/todo_list_page.dart' show TodoChip, TopBar;
+import '../todo/todo_list_page.dart' show TopBar;
 
 // R34 "Ghi giấc ngủ": one night (or a nap), laid out like "Thêm việc cần làm".
 // Pops `true` when saved.

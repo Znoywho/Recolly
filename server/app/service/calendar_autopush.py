@@ -1,8 +1,8 @@
-"""Push a user's calendar changes to Google right after they are committed (sync modes push / two_way).
+"""Push a user's calendar changes to Google right after they are committed (sync mode push).
 
 Every flush notes the users whose events became pending (or were deleted with a Google copy);
 after the commit each of them gets a push-only sync on a small worker pool, so API answers do
-not wait for Google. The manual POST /calendar/sync stays for retries and pulls.
+not wait for Google. The manual POST /calendar/sync stays for retries and for events picked by the user.
 """
 
 import logging
@@ -33,7 +33,7 @@ _pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="gcal-push")
 
 
 def push_now(user_id: uuid.UUID, google: GoogleClient | None = None) -> None:
-    """Push one user's pending changes (no pull); errors are logged, the changes stay pending."""
+    """Push one user's pending changes; errors are logged, the changes stay pending."""
     with SessionLocal() as db:
         db.info[PUSHING_KEY] = True
         user = db.get(User, user_id)
@@ -41,7 +41,7 @@ def push_now(user_id: uuid.UUID, google: GoogleClient | None = None) -> None:
         if conn is None or conn.sync_mode is SyncMode.OFF:
             return
         try:
-            calendar_sync.sync(db, user, google or get_google_client(), pull=False)
+            calendar_sync.sync(db, user, google or get_google_client())
             db.commit()
         # OperationalError: Postgres may abort a deadlock with a request editing the same events.
         except (GoogleError, ApiError, OperationalError) as exc:

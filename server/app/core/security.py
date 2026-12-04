@@ -1,7 +1,6 @@
 """Backend JWTs, opaque refresh tokens and encryption of stored Google tokens."""
 
 import hashlib
-import hmac
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -68,9 +67,3 @@ def encrypt(text: str) -> str:
 
 def decrypt(token: str) -> str:
     return _fernet().decrypt(token.encode()).decode()
-
-
-def channel_token(channel_id: str) -> str:
-    """Secret Google echoes back in X-Goog-Channel-Token (G5); derived, so it needs no column."""
-    key = (Config.TOKEN_ENCRYPTION_KEY or Config.JWT_SECRET).encode()
-    return hmac.new(key, f"channel:{channel_id}".encode(), hashlib.sha256).hexdigest()

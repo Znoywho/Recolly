@@ -20,7 +20,7 @@ void main() {
     expect(card.typicalWeek.days, hasLength(7));
     expect((await repos.home.getOverview()).upcomingTodos, hasLength(3));
     expect((await repos.calendarSync.getStatus()).connected, isTrue);
-    expect(await repos.calendarSync.listConflicts(), hasLength(1));
+    expect((await repos.calendarSync.check()).rescheduled, hasLength(1));
     expect(
       (await repos.reminders.randomQuote(context: QuoteContext.sleep)).context,
       QuoteContext.sleep,

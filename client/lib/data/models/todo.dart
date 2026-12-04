@@ -236,6 +236,25 @@ class TodoDraft {
   final int? estimatedMinutes;
   final int? difficulty;
 
+  TodoDraft copyWith({
+    String? title,
+    String? description,
+    TodoCategory? category,
+    Priority? priority,
+    DateTime? deadlineAt,
+    bool clearDeadline = false,
+    int? estimatedMinutes,
+    int? difficulty,
+  }) => TodoDraft(
+    title: title ?? this.title,
+    description: description ?? this.description,
+    category: category ?? this.category,
+    priority: priority ?? this.priority,
+    deadlineAt: clearDeadline ? null : deadlineAt ?? this.deadlineAt,
+    estimatedMinutes: estimatedMinutes ?? this.estimatedMinutes,
+    difficulty: difficulty ?? this.difficulty,
+  );
+
   Json toJson() => {
     'title': title,
     'description': description,
@@ -282,12 +301,7 @@ class VoiceTranscription {
 /// V1 gives `succeeded` + [result] right away, or `queued` (202) when the
 /// speech server is down; then poll V2 until [JobStatus.isFinished].
 class VoiceJob {
-  const VoiceJob({
-    this.jobId,
-    required this.status,
-    this.error,
-    this.result,
-  });
+  const VoiceJob({this.jobId, required this.status, this.error, this.result});
 
   /// V1 body: a TranscribeResponse (200) or `{job_id, status}` (202).
   factory VoiceJob.fromTranscribe(Json json) {

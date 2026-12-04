@@ -488,7 +488,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
     } else {
       showSnack(switch (result) {
         'deleted' => 'Đã xóa.',
-        'edited' => 'Đã lưu môn học cho cả học kỳ.',
+        'edited' => 'Đã lưu thay đổi.',
         _ => 'Đã dời giờ.',
       });
     }

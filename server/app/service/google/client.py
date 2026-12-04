@@ -24,7 +24,6 @@ CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events"
 # Lets the app create its own "Recolly" calendar and manage the events on it (calendars.insert).
 APP_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.app.created"
 GOOGLE_ISSUERS = {"accounts.google.com", "https://accounts.google.com"}
-CHANNEL_TTL_SECONDS = 7 * 24 * 3600
 # Seconds to wait before each retry of a rate-limited Calendar call (exponential backoff, 7 s worst case).
 RATE_LIMIT_WAITS = (1, 2, 4)
 # Google answers some rate limits with 403 + one of these reasons instead of 429.
@@ -56,13 +55,6 @@ class GoogleGrant:
     picture: str | None
     refresh_token: str | None
     scopes: frozenset[str]
-
-
-@dataclass(frozen=True)
-class EventPage:
-    items: list[dict[str, Any]]
-    next_page_token: str | None
-    next_sync_token: str | None
 
 
 def _reason(response: httpx.Response) -> str:
@@ -157,14 +149,13 @@ class GoogleClient:
     # ────────────────────────── Calendar ──────────────────────────
 
     def _call(self, method: str, path: str, access_token: str, *,
-              params: dict[str, Any] | None = None, json: dict[str, Any] | None = None,
-              headers: dict[str, str] | None = None) -> dict[str, Any] | None:
+              params: dict[str, Any] | None = None, json: dict[str, Any] | None = None) -> dict[str, Any] | None:
         """One Calendar API request; a rate-limited answer is retried after RATE_LIMIT_WAITS."""
         for wait in (*RATE_LIMIT_WAITS, None):
             try:
                 response = self.http.request(
                     method, f"{CALENDAR_API}{path}", params=params, json=json,
-                    headers={"Authorization": f"Bearer {access_token}", **(headers or {})},
+                    headers={"Authorization": f"Bearer {access_token}"},
                 )
             except httpx.HTTPError as exc:
                 raise GoogleUnavailable(0, str(exc)) from exc
@@ -198,12 +189,9 @@ class GoogleClient:
     def insert_event(self, access_token: str, calendar_id: str, body: dict[str, Any]) -> dict[str, Any]:
         return self._call("POST", self._events_path(calendar_id), access_token, json=body)
 
-    def patch_event(self, access_token: str, calendar_id: str, event_id: str, body: dict[str, Any],
-                    etag: str | None = None) -> dict[str, Any]:
-        """With `etag`, Google answers 412 if the event changed since (two-way conflict check)."""
-        headers = {"If-Match": etag} if etag else None
-        return self._call("PATCH", self._events_path(calendar_id, event_id), access_token,
-                          json=body, headers=headers)
+    def patch_event(self, access_token: str, calendar_id: str, event_id: str,
+                    body: dict[str, Any]) -> dict[str, Any]:
+        return self._call("PATCH", self._events_path(calendar_id, event_id), access_token, json=body)
 
     def delete_event(self, access_token: str, calendar_id: str, event_id: str) -> None:
         try:
@@ -211,20 +199,6 @@ class GoogleClient:
         except GoogleError as exc:
             if exc.status not in (404, 410):  # already gone
                 raise
-
-    def list_events(self, access_token: str, calendar_id: str, *, sync_token: str | None = None,
-                    time_min: datetime | None = None, page_token: str | None = None) -> EventPage:
-        """One page of events.list. A sync token cannot be combined with time filters."""
-        params: dict[str, Any] = {"maxResults": 2500, "singleEvents": "false"}
-        if sync_token:
-            params["syncToken"] = sync_token
-        elif time_min:
-            params["timeMin"] = time_min.astimezone(UTC).isoformat()
-        if page_token:
-            params["pageToken"] = page_token
-        data = self._call("GET", self._events_path(calendar_id), access_token, params=params) or {}
-        return EventPage(items=data.get("items", []), next_page_token=data.get("nextPageToken"),
-                         next_sync_token=data.get("nextSyncToken"))
 
     def create_calendar(self, access_token: str, summary: str, time_zone: str) -> str:
         """Create a secondary calendar owned by the user (needs APP_CALENDAR_SCOPE); returns its id."""
@@ -262,24 +236,6 @@ class GoogleClient:
                 return False
             raise
         return True
-
-    def watch(self, access_token: str, calendar_id: str, channel_id: str, token: str,
-              address: str) -> tuple[str, datetime]:
-        """Start push notifications; returns (resource id, expiry)."""
-        body = {"id": channel_id, "type": "web_hook", "address": address, "token": token,
-                "params": {"ttl": str(CHANNEL_TTL_SECONDS)}}
-        data = self._call("POST", f"{self._events_path(calendar_id)}/watch", access_token, json=body) or {}
-        expires = datetime.fromtimestamp(int(data.get("expiration", 0)) / 1000, UTC)
-        return data["resourceId"], expires
-
-    def stop_channel(self, access_token: str, channel_id: str, resource_id: str) -> None:
-        try:
-            self._call("POST", "/channels/stop", access_token,
-                       json={"id": channel_id, "resourceId": resource_id})
-        except GoogleError as exc:
-            if exc.status != 404:
-                raise
-
 
 @cache
 def get_google_client() -> GoogleClient:

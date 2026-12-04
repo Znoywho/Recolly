@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
+import '../../widgets/edit_fields.dart';
 
 // R14: "Sửa môn học" bottom sheet.
 // Pops with the edited SubjectDraft, or EditSubjectSheet.delete.
@@ -29,6 +30,7 @@ Future<Object?> showEditSubjectSheet(
   SubjectDraft subject, {
   bool isNew = false,
   bool wholeTerm = false,
+  bool multiDay = false,
 }) {
   return showModalBottomSheet<Object>(
     context: context,
@@ -38,8 +40,12 @@ Future<Object?> showEditSubjectSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       side: AppBorders.side,
     ),
-    builder: (_) =>
-        EditSubjectSheet(subject: subject, isNew: isNew, wholeTerm: wholeTerm),
+    builder: (_) => EditSubjectSheet(
+      subject: subject,
+      isNew: isNew,
+      wholeTerm: wholeTerm,
+      multiDay: multiDay,
+    ),
   );
 }
 
@@ -49,6 +55,7 @@ class EditSubjectSheet extends StatefulWidget {
     required this.subject,
     this.isNew = false,
     this.wholeTerm = false,
+    this.multiDay = false,
   });
 
   static const delete = 'delete';
@@ -58,6 +65,7 @@ class EditSubjectSheet extends StatefulWidget {
 
   // Editing a saved subject: changes apply to every week of the term
   final bool wholeTerm;
+  final bool multiDay;
 
   @override
   State<EditSubjectSheet> createState() => _EditSubjectSheetState();
@@ -67,6 +75,7 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
   final nameCtrl = TextEditingController();
   final roomCtrl = TextEditingController();
   late int day;
+  late Set<int> days;
   late ClockTime start;
   late ClockTime end;
   late DateTime startDate;
@@ -80,6 +89,7 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
     nameCtrl.text = s.name;
     roomCtrl.text = s.room ?? '';
     day = s.dayOfWeek;
+    days = {s.dayOfWeek};
     start = s.startTime;
     end = s.endTime;
     startDate = s.startDate;
@@ -95,8 +105,8 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
 
   Future<void> pickTime(bool isStart) async {
     final old = isStart ? start : end;
-    final t = await showTimePicker(
-      context: context,
+    final t = await pickEditTime(
+      context,
       initialTime: TimeOfDay(hour: old.hour, minute: old.minute),
     );
     if (t == null) return;
@@ -109,20 +119,17 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
     });
   }
 
-  Future<void> pickDate(bool isStart) async {
-    final d = await showDatePicker(
-      context: context,
-      initialDate: isStart ? startDate : endDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2035),
+  Future<void> pickRange() async {
+    final range = await pickEditDateRange(
+      context,
+      start: startDate,
+      end: endDate,
+      helpText: 'Học kỳ từ ngày nào đến ngày nào?',
     );
-    if (d == null) return;
+    if (range == null) return;
     setState(() {
-      if (isStart) {
-        startDate = d;
-      } else {
-        endDate = d;
-      }
+      startDate = range.start;
+      endDate = range.end;
     });
   }
 
@@ -145,50 +152,32 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
     final room = roomCtrl.text.trim();
     final old = widget.subject;
     // confidence is dropped: the user checked this row
-    Navigator.pop(
-      context,
-      SubjectDraft(
-        name: name,
-        code: old.code,
-        room: room.isEmpty ? null : room,
-        lecturer: old.lecturer,
-        dayOfWeek: day,
-        startTime: start,
-        endTime: end,
-        startDate: startDate,
-        endDate: endDate,
-        color: old.color,
-      ),
-    );
-  }
-
-  Widget pickBox(String text, IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadii.inputAll,
-      child: InputDecorator(
-        decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.sm,
-          ),
-          suffixIcon: Icon(icon, size: 18),
-          suffixIconConstraints: const BoxConstraints(minWidth: 32),
+    final drafts = [
+      for (final selectedDay
+          in (widget.multiDay ? days : {day}).toList()..sort())
+        SubjectDraft(
+          name: name,
+          code: old.code,
+          room: room.isEmpty ? null : room,
+          lecturer: old.lecturer,
+          dayOfWeek: selectedDay,
+          startTime: start,
+          endTime: end,
+          startDate: startDate,
+          endDate: endDate,
+          color: old.color,
         ),
-        // Keep dates like 07/09/2026 on one line
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(text, maxLines: 1, style: AppTypography.body),
-        ),
-      ),
-    );
+    ];
+    if (widget.multiDay) {
+      if (days.isEmpty) {
+        setState(() => error = 'Chọn ít nhất một thứ');
+        return;
+      }
+      Navigator.pop(context, drafts);
+    } else {
+      Navigator.pop(context, drafts.first);
+    }
   }
-
-  Widget label(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.xs, top: AppSpacing.md),
-    child: Text(text, style: AppTypography.label),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -238,7 +227,7 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
                 style: AppTypography.label.copyWith(color: AppColors.inkMuted),
               ),
             ],
-            label('Tên môn'),
+            const FieldLabel('Tên môn'),
             TextField(controller: nameCtrl),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,7 +236,7 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      label('Phòng'),
+                      const FieldLabel('Phòng'),
                       TextField(controller: roomCtrl),
                     ],
                   ),
@@ -257,32 +246,27 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      label('Thứ'),
-                      InputDecorator(
-                        decoration: const InputDecoration(
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                          ),
+                      FieldLabel(widget.multiDay ? 'Thứ (chọn nhiều)' : 'Thứ'),
+                      if (widget.multiDay)
+                        WeekdayChips(
+                          selected: days,
+                          onChanged: (next) => setState(() => days = next),
+                        )
+                      else
+                        DropdownButton<int>(
+                          value: day,
+                          isExpanded: true,
+                          items: [
+                            for (var d = 1; d <= 7; d++)
+                              DropdownMenuItem(
+                                value: d,
+                                child: Text(dayName(d)),
+                              ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) setState(() => day = v);
+                          },
                         ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<int>(
-                            value: day,
-                            isExpanded: true,
-                            icon: const Icon(Icons.keyboard_arrow_down),
-                            style: AppTypography.body,
-                            items: [
-                              for (var d = 1; d <= 7; d++)
-                                DropdownMenuItem(
-                                  value: d,
-                                  child: Text(dayName(d)),
-                                ),
-                            ],
-                            onChanged: (v) {
-                              if (v != null) setState(() => day = v);
-                            },
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -294,11 +278,12 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      label('Giờ bắt đầu'),
-                      pickBox(
-                        start.toJson(),
-                        Icons.schedule,
-                        () => pickTime(true),
+                      const FieldLabel('Giờ bắt đầu'),
+                      PickBox(
+                        text: start.toJson(),
+                        icon: Icons.schedule,
+                        onTap: () => pickTime(true),
+                        compact: true,
                       ),
                     ],
                   ),
@@ -308,47 +293,26 @@ class _EditSubjectSheetState extends State<EditSubjectSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      label('Giờ kết thúc'),
-                      pickBox(
-                        end.toJson(),
-                        Icons.schedule,
-                        () => pickTime(false),
+                      const FieldLabel('Giờ kết thúc'),
+                      PickBox(
+                        text: end.toJson(),
+                        icon: Icons.schedule,
+                        onTap: () => pickTime(false),
+                        compact: true,
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      label('Từ ngày'),
-                      pickBox(
-                        dateText(startDate),
-                        Icons.calendar_today_outlined,
-                        () => pickDate(true),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      label('Đến ngày'),
-                      pickBox(
-                        dateText(endDate),
-                        Icons.calendar_today_outlined,
-                        () => pickDate(false),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            FieldLabel(
+              widget.wholeTerm ? 'Khoảng học kỳ' : 'Ngày bắt đầu và kết thúc',
+            ),
+            PickBox(
+              text: '${dateText(startDate)} → ${dateText(endDate)}',
+              icon: Icons.date_range,
+              onTap: pickRange,
+              compact: true,
             ),
             if (error != null) ...[
               const SizedBox(height: AppSpacing.md),

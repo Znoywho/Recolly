@@ -1,6 +1,6 @@
 """Smoke-test the real Google sign-in + Calendar push against a running server.
 
-Uses about 5 Google API requests per basic run (about 10 with every flag),
+Uses about 5 Google API requests per basic run (about 7 with every flag),
 so run it by hand when needed; `pytest` keeps using tests/fake_google.py and costs no quota.
 
 One-time setup:
@@ -11,16 +11,13 @@ One-time setup:
 Usage (from server/):
     python scripts/google_smoke.py                 # sign in, push, rename, delete one event
     python scripts/google_smoke.py --keep          # leave the event in Google Calendar to look at
-    python scripts/google_smoke.py --two-way       # also rename it on Google, then pull that change
     python scripts/google_smoke.py --disconnect    # finally disconnect and revoke the Google token
-Flags combine, e.g. --two-way --disconnect.
+Flags combine, e.g. --keep --disconnect.
 """
 
 import os
 import socket
 import sys
-import time
-import uuid
 import webbrowser
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -31,14 +28,9 @@ import httpx
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.config import Config  # noqa: E402
-from app.core.security import decrypt  # noqa: E402
-from app.db.session import SessionLocal  # noqa: E402
-from app.models.event import Event  # noqa: E402
-from app.service.google import GoogleClient  # noqa: E402
 
 API = os.getenv("SMOKE_API_URL", "http://localhost:8000/api/v1")
 REDIRECT_PORT = 8765
-PULL_COOLDOWN_SECONDS = 125  # app.service.calendar_sync.PULL_COOLDOWN plus a small margin
 REDIRECT_URI = f"http://localhost:{REDIRECT_PORT}"
 SCOPES = "openid email profile https://www.googleapis.com/auth/calendar.events"
 
@@ -116,16 +108,6 @@ def expect(condition: bool, description: str) -> None:
         failures.append(description)
 
 
-def rename_on_google(event_id: str, title: str) -> None:
-    """Play the user editing the event in Google Calendar: patch it with the server's stored token."""
-    google = GoogleClient()
-    with SessionLocal() as db:
-        event = db.get(Event, uuid.UUID(event_id))
-        conn = event.user.calendar_connection
-        token = google.access_token(decrypt(conn.refresh_token_encrypted))
-        google.patch_event(token, conn.calendar_id, event.google_event_id, {"summary": title})
-
-
 def sync(http: httpx.Client, step: str) -> dict:
     """Call POST /calendar/sync and print its counters."""
     result = check(http.post("/calendar/sync"), step)
@@ -133,7 +115,7 @@ def sync(http: httpx.Client, step: str) -> dict:
     return result
 
 
-def run_smoke_test(keep_event: bool, two_way: bool, disconnect: bool) -> None:
+def run_smoke_test(keep_event: bool, disconnect: bool) -> None:
     """Exercise every Google feature the server uses, in the order a real user would."""
     try:  # fail before the browser step, so no Google sign-in is wasted
         httpx.get(f"{API}/health", timeout=5)
@@ -164,30 +146,14 @@ def run_smoke_test(keep_event: bool, two_way: bool, disconnect: bool) -> None:
               "rename event")
         expect(sync(http, "push rename")["pushed"] == 1, "rename patched in Google Calendar")
 
-        # 4. Two-way: pull Google's changes (events.list with syncToken)
-        if two_way:
-            check(http.patch("/calendar/settings", json={"two_way_sync": True}), "turn on two-way sync")
-            sync(http, "first pull (full sync of the last days)")
-            first_pull_at = time.monotonic()
-            rename_on_google(event["id"], "[smoke] changed on Google")
-            print("[ok ] renamed the event directly in Google Calendar (as if the user did)")
-            # The server skips pulls for PULL_COOLDOWN (2 min) after the last one.
-            wait = PULL_COOLDOWN_SECONDS - (time.monotonic() - first_pull_at)
-            if wait > 0:
-                print(f"    waiting {wait:.0f}s for the server's pull cooldown…")
-                time.sleep(wait)
-            expect(sync(http, "pull Google's change")["pulled"] >= 1, "change pulled from Google")
-            title = check(http.get(f"/events/{event['id']}"), "read event")["title"]
-            expect(title == "[smoke] changed on Google", f"local title updated (now: {title!r})")
-
-        # 5. Calendar push: delete (events.delete)
+        # 4. Calendar push: delete (events.delete)
         if keep_event:
             print("Event kept: look for it tomorrow in Google Calendar.")
         else:
             check(http.delete(f"/events/{event['id']}"), "delete event")
             expect(sync(http, "push deletion")["pushed"] == 1, "event deleted from Google Calendar")
 
-        # 6. Disconnect: token revoke (oauth2 revoke endpoint)
+        # 5. Disconnect: token revoke (oauth2 revoke endpoint)
         if disconnect:
             check(http.delete("/calendar/connection"), "disconnect Calendar")
             expect(not check(http.get("/calendar/status"), "calendar status")["connected"],
@@ -198,5 +164,4 @@ def run_smoke_test(keep_event: bool, two_way: bool, disconnect: bool) -> None:
 
 
 if __name__ == "__main__":
-    run_smoke_test(keep_event="--keep" in sys.argv, two_way="--two-way" in sys.argv,
-                   disconnect="--disconnect" in sys.argv)
+    run_smoke_test(keep_event="--keep" in sys.argv, disconnect="--disconnect" in sys.argv)

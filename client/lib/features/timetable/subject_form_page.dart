@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
-import '../todo/todo_list_page.dart' show TodoChip, TopBar;
+import '../../widgets/edit_fields.dart';
+import '../todo/todo_list_page.dart' show TopBar;
 import 'edit_subject_sheet.dart';
-import 'scan_result_page.dart';
 
 // "Thêm môn học": add one subject by hand, laid out like "Thêm việc cần làm"
 // (TodoFormPage) so both manual forms feel the same.
@@ -40,21 +40,17 @@ class _SubjectFormPageState extends State<SubjectFormPage> {
   // Asks for a time; isStart picks which end of the class it sets.
   Future<void> pickTime(bool isStart) async {
     FocusScope.of(context).unfocus();
-    final t = await showTimePicker(
-      context: context,
-      initialTime: isStart ? start : end,
-    );
+    final t = await pickEditTime(context, initialTime: isStart ? start : end);
     if (t != null) setState(() => isStart ? start = t : end = t);
   }
 
   // Asks for the first and last day of the course.
   Future<void> pickRange() async {
     FocusScope.of(context).unfocus();
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(firstDay.year - 1),
-      lastDate: DateTime(firstDay.year + 2),
-      initialDateRange: DateTimeRange(start: firstDay, end: lastDay),
+    final range = await pickEditDateRange(
+      context,
+      start: firstDay,
+      end: lastDay,
     );
     if (range != null) {
       setState(() {
@@ -107,40 +103,17 @@ class _SubjectFormPageState extends State<SubjectFormPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  // Same field label and tap box as TodoFormPage.
-  Widget label(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.xs, top: AppSpacing.md),
-    child: Text(text, style: AppTypography.label),
-  );
-
-  Widget pickBox(String text, IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadii.inputAll,
-      child: InputDecorator(
-        decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          suffixIcon: Icon(icon, size: 20),
-        ),
-        child: Text(text, maxLines: 1, style: AppTypography.body),
-      ),
-    );
-  }
-
   // Start and end time side by side, like "Ngày hạn / Giờ hạn".
   Widget timeRow() {
     Widget half(String title, TimeOfDay t, bool isStart) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          label(title),
-          pickBox(
-            '${two(t.hour)}:${two(t.minute)}',
-            Icons.schedule,
-            () => pickTime(isStart),
+          FieldLabel(title),
+          PickBox(
+            text: '${two(t.hour)}:${two(t.minute)}',
+            icon: Icons.schedule,
+            onTap: () => pickTime(isStart),
           ),
         ],
       ),
@@ -169,32 +142,25 @@ class _SubjectFormPageState extends State<SubjectFormPage> {
             const TopBar(),
             const SizedBox(height: AppSpacing.lg),
             const Text('Thêm môn học', style: AppTypography.title),
-            label('Tên môn'),
+            const FieldLabel('Tên môn'),
             TextField(controller: nameCtrl),
-            label('Học thứ mấy (chọn nhiều được)'),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (var day = 1; day <= 7; day++)
-                  TodoChip(
-                    label: shortDayName(day),
-                    selected: days.contains(day),
-                    onTap: () => setState(
-                      () =>
-                          days.contains(day) ? days.remove(day) : days.add(day),
-                    ),
-                  ),
-              ],
+            const FieldLabel('Học thứ mấy (chọn nhiều được)'),
+            WeekdayChips(
+              selected: days,
+              onChanged: (next) => setState(
+                () => days
+                  ..clear()
+                  ..addAll(next),
+              ),
             ),
             timeRow(),
-            label('Phòng (không bắt buộc)'),
+            const FieldLabel('Phòng (không bắt buộc)'),
             TextField(controller: roomCtrl),
-            label('Học kỳ'),
-            pickBox(
-              '${dateText(firstDay)} → ${dateText(lastDay)}',
-              Icons.date_range,
-              pickRange,
+            const FieldLabel('Học kỳ'),
+            PickBox(
+              text: '${dateText(firstDay)} → ${dateText(lastDay)}',
+              icon: Icons.date_range,
+              onTap: pickRange,
             ),
             const SizedBox(height: AppSpacing.lg),
             Row(

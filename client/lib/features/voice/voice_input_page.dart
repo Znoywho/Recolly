@@ -8,6 +8,7 @@ import 'package:record/record.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
+import '../../widgets/edit_fields.dart';
 import '../todo/todo_form_page.dart';
 import '../todo/todo_list_page.dart';
 
@@ -265,15 +266,7 @@ class _VoiceInputPageState extends State<VoiceInputPage> {
             'Ước tính',
             minutes == null ? 'Chưa có ✎' : '$minutes phút ✎',
           ],
-          onTap: tap(
-            () => pickOne(
-              'Ước tính',
-              const [15, 30, 60, 90, 120],
-              (m) => '$m phút',
-              minutes,
-              (v) => editDraft(estimatedMinutes: v),
-            ),
-          ),
+          onTap: tap(editMinutes),
         ),
       ],
     );
@@ -286,17 +279,16 @@ class _VoiceInputPageState extends State<VoiceInputPage> {
     Priority? priority,
     DateTime? deadlineAt,
     int? estimatedMinutes,
+    bool clearDeadline = false,
   }) {
-    final d = draft!;
     setState(
-      () => draft = TodoDraft(
-        title: title ?? d.title,
-        description: d.description,
-        category: category ?? d.category,
-        priority: priority ?? d.priority,
-        deadlineAt: deadlineAt ?? d.deadlineAt,
-        estimatedMinutes: estimatedMinutes ?? d.estimatedMinutes,
-        difficulty: d.difficulty,
+      () => draft = draft!.copyWith(
+        title: title,
+        category: category,
+        priority: priority,
+        deadlineAt: deadlineAt,
+        clearDeadline: clearDeadline,
+        estimatedMinutes: estimatedMinutes,
       ),
     );
   }
@@ -331,29 +323,72 @@ class _VoiceInputPageState extends State<VoiceInputPage> {
 
   // Date picker, then time picker; keeps the old time when there was one.
   Future<void> editDeadline() async {
-    final now = DateTime.now();
-    final old = draft!.deadlineAt;
-    final day = await showDatePicker(
+    DateTime? selected = draft!.deadlineAt;
+    var cleared = false;
+    final save = await showDialog<bool>(
       context: context,
-      initialDate: old ?? now,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 5),
-    );
-    if (day == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(old ?? DateTime(0, 1, 1, 23, 59)),
-    );
-    if (time == null) return;
-    editDraft(
-      deadlineAt: DateTime(
-        day.year,
-        day.month,
-        day.day,
-        time.hour,
-        time.minute,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Hạn chót'),
+          content: DateTimeField(
+            label: 'Hạn',
+            value: selected,
+            clearLabel: 'Bỏ hạn',
+            onChanged: (value) => setDialogState(() {
+              selected = value;
+              cleared = value == null;
+            }),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Hủy'),
+            ),
+            TextButton(
+              onPressed: () {
+                selected = null;
+                cleared = true;
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Bỏ hạn'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Lưu'),
+            ),
+          ],
+        ),
       ),
     );
+    if (save != true || !mounted) return;
+    editDraft(deadlineAt: selected, clearDeadline: cleared);
+  }
+
+  Future<void> editMinutes() async {
+    int? selected = draft!.estimatedMinutes;
+    final result = await showDialog<(bool, int?)>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Thời lượng ước tính'),
+          content: MinutesField(
+            value: selected,
+            onChanged: (value) => setDialogState(() => selected = value),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, (false, null)),
+              child: const Text('Hủy'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, (true, selected)),
+              child: const Text('Lưu'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result != null && result.$1) editDraft(estimatedMinutes: result.$2);
   }
 
   // Bottom sheet of chips; the tapped one is applied.

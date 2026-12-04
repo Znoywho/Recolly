@@ -294,9 +294,7 @@ class TopBar extends StatelessWidget {
           ),
         ),
         // Keeps the title centered when there is no badge
-        badge == null
-            ? const SizedBox(width: 40)
-            : BrutalBadge(label: badge!),
+        badge == null ? const SizedBox(width: 40) : BrutalBadge(label: badge!),
       ],
     );
   }
@@ -391,44 +389,6 @@ class TodoTile extends StatelessWidget {
     final d = todo.deadlineAt?.toLocal();
     if (d == null) return 'Không có hạn';
     return 'Hạn: ${weekdayName(d)} ${dayMonth(d)} · ${hourMinute(d)}';
-  }
-}
-
-// Small pill with border and hard shadow (filters, category, priority)
-class TodoChip extends StatelessWidget {
-  const TodoChip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.selectedColor = AppColors.teal,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final Color selectedColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        // Space for the shadow so it is not cut off in a Wrap
-        margin: const EdgeInsets.only(bottom: AppSpacing.xxs),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: AppTheme.brutalBox(
-          color: selected ? selectedColor : AppColors.white,
-          borderRadius: AppRadii.pillAll,
-        ),
-        child: Text(
-          label,
-          style: AppTypography.label.copyWith(
-            fontWeight: AppTypography.semiBold,
-          ),
-        ),
-      ),
-    );
   }
 }
 

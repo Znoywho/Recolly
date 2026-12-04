@@ -111,9 +111,8 @@ class ConflictResolution(StrEnum):
 class SyncMode(StrEnum):
     """What the user lets Recolly do with Google Calendar (chosen in the app)."""
 
-    OFF = "off"          # connected but paused: nothing is pushed or pulled
-    PUSH = "push"        # app → Google; Google is only read for busy times
-    TWO_WAY = "two_way"  # also pull edits made on Google to the target calendar
+    OFF = "off"    # connected but paused: nothing is pushed
+    PUSH = "push"  # app → Google; Google is only read for busy times (two_way was removed 2026-12-04)
 
 
 class ConflictPolicy(StrEnum):
