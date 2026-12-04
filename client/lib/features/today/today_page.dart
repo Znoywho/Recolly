@@ -112,23 +112,8 @@ class _TodayContent extends StatelessWidget {
               : displayName,
           onProfilePressed: onProfilePressed,
         ),
-        const SizedBox(height: AppSpacing.lg),
-        AlertnessScoreCard(
-          snapshot: alertnessSnapshotOf(overview),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const BiorhythmPage()),
-          ),
-        ),
         const SizedBox(height: AppSpacing.md),
-        SleepDebtCard(
-          totalDebtMinutes: overview.sleepDebt7dMinutes,
-          nights: data.sleepDebt?.daily ?? const [],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        const Text('Lịch hôm nay', style: AppTypography.subtitle),
-        const SizedBox(height: AppSpacing.md),
-        TodayTimeline(entries: TimelineEntry.forDay(overview)),
-        const SizedBox(height: AppSpacing.lg),
+        // The quote opens the day, before the numbers
         QuoteCard(
           text: data.quote?.text ?? QuoteCard.fallbackText,
           onTap: () {
@@ -138,6 +123,39 @@ class _TodayContent extends StatelessWidget {
             ConfettiBurst.show(context);
           },
         ),
+        const SizedBox(height: AppSpacing.md),
+        // Alertness and sleep side by side, same height
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: AlertnessScoreCard(
+                  snapshot: alertnessSnapshotOf(
+                    overview,
+                    points: data.biorhythm?.points ?? const [],
+                  ),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const BiorhythmPage(),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: SleepDebtCard(
+                  totalDebtMinutes: overview.sleepDebt7dMinutes,
+                  nights: data.sleepDebt?.daily ?? const [],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        const Text('Lịch hôm nay', style: AppTypography.subtitle),
+        const SizedBox(height: AppSpacing.md),
+        TodayTimeline(entries: TimelineEntry.forDay(overview)),
       ],
     );
   }

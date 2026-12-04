@@ -31,33 +31,41 @@ class TodaySkeleton extends StatelessWidget {
                 _Block(width: 48, height: 48, isRound: true),
               ],
             ),
-            SizedBox(height: AppSpacing.lg),
-            BrutalCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Block(width: 150, height: 12),
-                  SizedBox(height: AppSpacing.sm),
-                  _Block(width: 110, height: 36),
-                  SizedBox(height: AppSpacing.sm),
-                  _Block(height: 12),
-                  SizedBox(height: AppSpacing.sm),
-                  _Block(width: 150, height: 16),
-                ],
-              ),
-            ),
             SizedBox(height: AppSpacing.md),
-            BrutalCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Block(width: 100, height: 12),
-                  SizedBox(height: AppSpacing.sm),
-                  _Block(width: 170, height: 36),
-                  SizedBox(height: AppSpacing.sm),
-                  _Block(width: 120, height: 12),
-                ],
-              ),
+            // Quote
+            BrutalCard(child: _Block(height: 16)),
+            SizedBox(height: AppSpacing.md),
+            // Alertness | sleep tiles
+            Row(
+              children: [
+                Expanded(
+                  child: BrutalCard(
+                    child: Column(
+                      children: [
+                        _Block(width: 80, height: 12),
+                        SizedBox(height: AppSpacing.sm),
+                        _Block(width: 88, height: 88, isRound: true),
+                        SizedBox(height: AppSpacing.sm),
+                        _Block(height: 12),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: BrutalCard(
+                    child: Column(
+                      children: [
+                        _Block(width: 80, height: 12),
+                        SizedBox(height: AppSpacing.sm),
+                        _Block(height: 22),
+                        SizedBox(height: AppSpacing.sm),
+                        _Block(height: 78),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
             SizedBox(height: AppSpacing.lg),
             Align(
