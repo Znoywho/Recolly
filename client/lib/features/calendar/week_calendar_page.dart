@@ -911,10 +911,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
               color: color,
               borderRadius: BorderRadius.circular(32),
             ),
-            child: OnColor(
-              color: color,
-              child: Icon(icon, size: 28, color: AppColors.ink),
-            ),
+            child: OnColor(color: color, child: Icon(icon, size: 28)),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(

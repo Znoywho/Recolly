@@ -257,7 +257,10 @@ class _TodoListPageState extends State<TodoListPage> {
                 color: AppColors.coral,
                 hasShadow: false,
               ),
-              child: OnColor(color: AppColors.coral, child: Icon(Icons.delete, color: AppColors.ink)),
+              child: OnColor(
+                color: AppColors.coral,
+                child: const Icon(Icons.delete),
+              ),
             ),
             child: TodoTile(
               todo: todo,
@@ -294,9 +297,7 @@ class TopBar extends StatelessWidget {
           ),
         ),
         // Keeps the title centered when there is no badge
-        badge == null
-            ? const SizedBox(width: 40)
-            : BrutalBadge(label: badge!),
+        badge == null ? const SizedBox(width: 40) : BrutalBadge(label: badge!),
       ],
     );
   }
@@ -429,12 +430,15 @@ class TodoChip extends StatelessWidget {
           color: selected ? selectedColor : AppColors.white,
           borderRadius: AppRadii.pillAll,
         ),
-        child: OnColor(color: selected ? selectedColor : AppColors.white, child: Text(
-          label,
-          style: AppTypography.label.copyWith(
-            fontWeight: AppTypography.semiBold,
+        child: OnColor(
+          color: selected ? selectedColor : AppColors.white,
+          child: Text(
+            label,
+            style: AppTypography.label.copyWith(
+              fontWeight: AppTypography.semiBold,
+            ),
           ),
-        )),
+        ),
       ),
     );
   }
@@ -458,10 +462,15 @@ class TodoTag extends StatelessWidget {
         borderRadius: AppRadii.pillAll,
         hasShadow: false,
       ),
-      child: OnColor(color: color, child: Text(
-        label,
-        style: AppTypography.label.copyWith(fontWeight: AppTypography.semiBold),
-      )),
+      child: OnColor(
+        color: color,
+        child: Text(
+          label,
+          style: AppTypography.label.copyWith(
+            fontWeight: AppTypography.semiBold,
+          ),
+        ),
+      ),
     );
   }
 }
