@@ -783,7 +783,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
                   left: hourLabelWidth,
                   right: 0,
                   height: 2,
-                  child: const ColoredBox(color: AppColors.danger),
+                  child: ColoredBox(color: AppColors.danger),
                 ),
                 Positioned(
                   top: (topOf(d.start) - 24).clamp(0.0, height),
@@ -991,7 +991,7 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.flag, size: 14, color: AppColors.ink),
+          Icon(Icons.flag, size: 14, color: AppColors.ink),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -1032,7 +1032,8 @@ class _WeekCalendarPageState extends State<WeekCalendarPage> {
       children: [
         Row(
           children: [
-            if (b.icon != null) ...[
+            // The bolt only adds to the band behind; in a narrow column the title needs the room
+            if (b.icon != null && (b.icon != Icons.bolt || b.cols == 1)) ...[
               Icon(b.icon, size: 18, color: b.textColor),
               const SizedBox(width: AppSpacing.xs),
             ],
