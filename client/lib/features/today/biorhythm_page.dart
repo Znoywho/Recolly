@@ -26,7 +26,9 @@ class _BiorhythmPageState extends State<BiorhythmPage> {
 
   Future<Biorhythm> _load() => RepositoryScope.of(context).sleep.getBiorhythm();
 
-  void _retry() => setState(() => _biorhythm = _load());
+  void _retry() => setState(() {
+    _biorhythm = _load();
+  });
 
   @override
   Widget build(BuildContext context) {
