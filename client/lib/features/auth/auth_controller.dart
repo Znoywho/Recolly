@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:client/data/data.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -17,9 +19,20 @@ const googleScopes = [
 ];
 
 class AuthController extends ChangeNotifier {
-  AuthController(this.repos);
+  AuthController(this.repos, {this.pushToken = firebasePushToken});
 
   final AppRepositories repos;
+
+  /// Reads this phone's FCM token; tests pass a fake so they run without Firebase.
+  final Future<String?> Function() pushToken;
+  StreamSubscription<String>? _tokenRefresh;
+
+  // shortcut: getToken/onTokenRefresh are deprecated in firebase_messaging 17 for register()/onRegistered,
+  // which give a Firebase Installation ID; switch once server/app/service/push.py can send to an FID.
+  /// This phone's FCM token from Firebase (null if push is unavailable).
+  static Future<String?> firebasePushToken() =>
+      FirebaseMessaging.instance.getToken();
+
   final storage = const FlutterSecureStorage();
   static const tokenKey = 'auth_tokens';
 
@@ -48,6 +61,7 @@ class AuthController extends ChangeNotifier {
         // ApiClient refreshes an expired access token by itself here.
         user = await repos.user.getMe();
         status = AuthStatus.loggedIn;
+        unawaited(registerPushDevice());
       }
     } on ApiException catch (e) {
       if (e.isUnauthorized) {
@@ -113,6 +127,7 @@ class AuthController extends ChangeNotifier {
         user = session.user;
         isNewUser = session.isNewUser;
         status = AuthStatus.loggedIn;
+        unawaited(registerPushDevice());
       }
     } on GoogleSignInException catch (e) {
       // User closed the Google popup -> no message
@@ -131,7 +146,43 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Tells the server where to send reminders (R40), again whenever Firebase
+  // rotates the token. Best effort: a failure only means no push on this phone.
+  Future<void> registerPushDevice() async {
+    try {
+      final token = await pushToken();
+      if (token != null) await repos.reminders.registerDevice(token);
+      _tokenRefresh ??= FirebaseMessaging.instance.onTokenRefresh.listen(
+        (newToken) => repos.reminders
+            .registerDevice(newToken)
+            .catchError(
+              (Object e) => debugPrint('Push re-register failed: $e'),
+            ),
+      );
+    } catch (e) {
+      debugPrint('Push registration skipped: $e');
+    }
+  }
+
+  // Stops reminders to this phone; must run while the session is still valid.
+  Future<void> unregisterPushDevice() async {
+    await _tokenRefresh?.cancel();
+    _tokenRefresh = null;
+    try {
+      final token = await pushToken();
+      if (token != null) await repos.reminders.unregisterDevice(token);
+    } catch (e) {
+      debugPrint('Push unregistration skipped: $e');
+    }
+  }
+
   Future<void> signOut() async {
+    // Bounded: a slow Firebase or network must not freeze the logout button;
+    // a token left behind moves to the next user who logs in on this phone.
+    await unregisterPushDevice().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {},
+    );
     try {
       await repos.auth.logout();
       if (!ApiConfig.useMock) await GoogleSignIn.instance.signOut();

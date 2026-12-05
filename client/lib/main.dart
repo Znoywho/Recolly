@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'app.dart';
 import 'core/theme/theme_controller.dart';
 
-// FCM starting point for R40 (Member 3): only prints the token; registering it (POST /devices) is still to do.
+// FCM for R40: asks permission and logs the token here; AuthController registers it (POST /devices) after login.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(); // reads android/app/google-services.json

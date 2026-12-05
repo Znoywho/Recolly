@@ -96,4 +96,46 @@ void main() {
     expect(controller.status, AuthStatus.loggedOut);
     expect(await stored(), isNull);
   });
+
+  test(
+    'a saved login registers this phone for push, logout removes it',
+    () async {
+      controller = AuthController(
+        AppRepositories.api(
+          ApiClient(baseUrl: 'http://localhost/api/v1', transport: transport),
+        ),
+        pushToken: () async => 'fcm-1',
+      );
+      await controller.start();
+      await pumpEventQueue();
+      final register = transport.requests.singleWhere(
+        (r) => r.method == 'POST' && r.uri.path.endsWith('/devices'),
+      );
+      expect(jsonDecode(utf8.decode(register.body!))['fcm_token'], 'fcm-1');
+
+      await controller.signOut();
+      expect(
+        transport.requests.any(
+          (r) => r.method == 'DELETE' && r.uri.path.endsWith('/devices/fcm-1'),
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  test('no push token: login still works and nothing is registered', () async {
+    controller = AuthController(
+      AppRepositories.api(
+        ApiClient(baseUrl: 'http://localhost/api/v1', transport: transport),
+      ),
+      pushToken: () async => null,
+    );
+    await controller.start();
+    await pumpEventQueue();
+    expect(controller.status, AuthStatus.loggedIn);
+    expect(
+      transport.requests.any((r) => r.uri.path.endsWith('/devices')),
+      isFalse,
+    );
+  });
 }
