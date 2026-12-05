@@ -18,9 +18,13 @@ import 'widgets/today_skeleton.dart';
 import 'widgets/today_timeline.dart';
 
 class TodayPage extends StatefulWidget {
-  const TodayPage({super.key, this.onProfilePressed});
+  const TodayPage({super.key, this.onProfilePressed, this.reloadSignal = 0});
 
   final VoidCallback? onProfilePressed;
+
+  /// Changes whenever the user comes back to this tab, so a sleep log or todo
+  /// saved on another tab shows up without a manual pull-to-refresh.
+  final int reloadSignal;
 
   @override
   State<TodayPage> createState() => _TodayPageState();
@@ -36,11 +40,21 @@ class _TodayPageState extends State<TodayPage> {
     _data ??= _load();
   }
 
+  @override
+  void didUpdateWidget(TodayPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reloadSignal != oldWidget.reloadSignal) _refresh();
+  }
+
   Future<TodayData> _load() => TodayData.load(RepositoryScope.of(context));
 
   Future<void> _refresh() {
     final next = _load();
-    setState(() => _data = next);
+    // Block body: an arrow would return the Future and trip setState's assert,
+    // which in debug builds skipped the rebuild entirely.
+    setState(() {
+      _data = next;
+    });
     return next.then((_) {}, onError: (_) {});
   }
 
@@ -51,9 +65,12 @@ class _TodayPageState extends State<TodayPage> {
         future: _data,
         builder: (context, snapshot) {
           final Widget content;
-          if (snapshot.connectionState != ConnectionState.done) {
+          final loading = snapshot.connectionState != ConnectionState.done;
+          // While refreshing, FutureBuilder keeps the previous data: show it
+          // instead of the skeleton, so a refresh does not blank the page.
+          if (loading && !snapshot.hasData) {
             content = const TodaySkeleton();
-          } else if (snapshot.hasError) {
+          } else if (!loading && snapshot.hasError) {
             content = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

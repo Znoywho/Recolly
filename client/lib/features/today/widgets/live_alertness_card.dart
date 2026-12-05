@@ -23,7 +23,9 @@ class _LiveAlertnessCardState extends State<LiveAlertnessCard> {
   Future<HomeOverview> _loadOverview() =>
       RepositoryScope.of(context).home.getOverview();
 
-  void _retry() => setState(() => _overview = _loadOverview());
+  void _retry() => setState(() {
+    _overview = _loadOverview();
+  });
 
   static AlertnessSnapshot _snapshotOf(AsyncSnapshot<HomeOverview> result) {
     if (result.connectionState != ConnectionState.done) {

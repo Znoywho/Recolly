@@ -27,7 +27,11 @@ class _NavigationPreviewPageState extends State<NavigationPreviewPage> {
     if (await showAddScheduleSheet(context)) setState(() => _reloadTick++);
   }
 
+  // Bumped when the user returns to Home, so it reloads in the background.
+  int _todayReload = 0;
+
   void _selectTab(BrutalNavTab tab) => setState(() {
+    if (tab == BrutalNavTab.today && _currentTab != tab) _todayReload++;
     _currentTab = tab;
     _openedTabs.add(tab);
   });
@@ -35,6 +39,7 @@ class _NavigationPreviewPageState extends State<NavigationPreviewPage> {
   Widget _pageFor(BrutalNavTab tab) => switch (tab) {
     BrutalNavTab.today => TodayPage(
       onProfilePressed: () => _selectTab(BrutalNavTab.personal),
+      reloadSignal: _todayReload,
     ),
     BrutalNavTab.calendar => WeekCalendarPage(
       onImportTimetable: () => Navigator.of(context).push(

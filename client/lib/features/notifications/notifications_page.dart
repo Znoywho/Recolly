@@ -46,7 +46,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   Future<void> _refresh() {
     final next = _load();
-    setState(() => _data = next);
+    setState(() {
+      _data = next;
+    });
     return next.then((_) {}, onError: (_) {});
   }
 
