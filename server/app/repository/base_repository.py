@@ -1,5 +1,4 @@
 import uuid
-from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,10 +20,6 @@ class BaseRepository[T]:
         if instance is None or instance.user_id != user_id:
             return None
         return instance
-
-    def get_all(self, limit: int = 100, offset: int = 0) -> Sequence[T]:
-        statement = select(self.model).limit(limit).offset(offset)
-        return self.session.scalars(statement).all()
 
     def create(self, instance: T) -> T:
         self.session.add(instance)

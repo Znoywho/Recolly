@@ -1,0 +1,24 @@
+% Builds the Google Calendar sequence diagram on its own (PDF/PNG for slides, README, Word).
+% xelatex gcal_sync_sequence_standalone.tex
+% In the report, skip this file: \resizebox{\linewidth}{!}{\input{diagrams/gcal_sync_sequence}}
+\documentclass[border=6pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,backgrounds,calc}
+% Same colors and styles as the report preamble (bao-cao-latex-vn)
+\definecolor{uml}{HTML}{EDEBFC}
+\definecolor{umlline}{HTML}{6A5ACD}
+\definecolor{layer}{HTML}{FFFDE0}
+\tikzset{
+  khoi/.style={draw=umlline,fill=uml,rounded corners=2pt,align=center,font=\small,
+               minimum height=1.25cm,text width=#1,inner sep=3pt},
+  khoi/.default=2.4cm,
+  tang/.style={draw=umlline!70,fill=layer,inner sep=10pt},
+  muiten/.style={-{Stealth[length=2.2mm]},thick},
+  phuthuoc/.style={-{Stealth[open,length=2.2mm]},dashed},
+}
+\begin{document}
+\input{gcal_sync_sequence}
+\end{document}

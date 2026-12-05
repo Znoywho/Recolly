@@ -1,0 +1,63 @@
+% !TEX root = gcal_sync_sequence_standalone.tex
+% Sequence diagram: how a saved schedule reaches the phone (Recolly -> Google -> phone).
+% Needs the report preamble styles: khoi, muiten, phuthuoc, tang and colors uml, umlline, layer.
+% Behaviour checked against server/app/service/calendar_autopush.py, calendar_sync.py,
+% jobs/calendar_maintenance.py and the "Đồng bộ ngay" button in client/lib/features/sync/.
+\begin{tikzpicture}[
+    tin/.style={font=\footnotesize,align=center},
+    so/.style={circle,fill=umlline,text=white,font=\scriptsize\bfseries,inner sep=1pt,minimum size=4mm},
+    ghichu/.style={draw=umlline!70,fill=layer,font=\footnotesize,align=center,inner sep=4pt},
+  ]
+  % ---- Participants (x positions) and lifelines
+  \def\yend{-14.2}
+  \foreach \x/\name/\label in {
+      0/ban/{Bạn},
+      3.6/app/{App Recolly\\\scriptsize trên điện thoại},
+      7.2/server/{Server Recolly},
+      10.8/google/{Google Calendar\\\scriptsize tài khoản của bạn},
+      14.4/phone/{App Google Calendar\\\scriptsize trên điện thoại}} {
+    \node[khoi=2.9cm] (\name) at (\x,0) {\label};
+    \draw[dashed,umlline!60] (\name.south) -- (\x,\yend);
+  }
+
+  % ---- Step 1: connect Google once
+  \draw[muiten] (0,-1.5) -- node[tin,above] {Kết nối Google (làm một lần)} (3.6,-1.5);
+  \node[so] at (0,-1.5) {1};
+  \draw[muiten] (3.6,-2.3) -- node[tin,above] {Gửi quyền truy cập lịch} (7.2,-2.3);
+  \node[so] at (3.6,-2.3) {2};
+  \node[ghichu,text width=5.2cm] at (7.2,-3.15)
+    {Từ giờ, lịch mới hoặc lịch sửa sẽ tự được gửi lên Google};
+
+  % ---- Step 2: save a schedule, the server pushes in the background
+  \draw[muiten] (0,-4.3) -- node[tin,above] {Lưu lịch: quét ảnh, thêm,\\sửa, kéo, xoá} (3.6,-4.3);
+  \node[so] at (0,-4.3) {3};
+  \draw[muiten] (3.6,-5.1) -- node[tin,above] {Lưu lịch} (7.2,-5.1);
+  \node[so] at (3.6,-5.1) {4};
+  \draw[phuthuoc] (7.2,-5.9) -- node[tin,above] {Đã lưu \checkmark\ (không đợi Google)} (3.6,-5.9);
+  \node[so] at (7.2,-5.9) {5};
+  \draw[muiten] (7.2,-6.8) -- node[tin,above] {Gửi lịch lên\\(chạy ngầm, vài giây)} (10.8,-6.8);
+  \node[so] at (7.2,-6.8) {6};
+  \draw[phuthuoc] (10.8,-7.6) -- node[tin,above] {Đã nhận} (7.2,-7.6);
+  \node[so] at (10.8,-7.6) {7};
+
+  % ---- Step 3: the phone downloads it by itself
+  \draw[muiten] (10.8,-8.5) -- node[tin,above] {Tự đồng bộ\\(vài giây đến vài phút)} (14.4,-8.5);
+  \node[so] at (10.8,-8.5) {8};
+  \node[ghichu,text width=3.4cm] at (14.4,-9.45)
+    {\textbf{Lịch hiện ra!}\\Chưa thấy thì kéo xuống để làm mới};
+
+  % ---- Alternative: the push failed
+  \draw[muiten] (7.2,-11.2) -- ++(0.9,0) -- ++(0,-0.6)
+    node[tin,right,pos=0.5,text width=2.9cm,align=left] {Giữ lại lịch, đánh dấu ``chưa đẩy được''}
+    -- (7.2,-11.8);
+  \node[so] at (7.2,-11.2) {9};
+  \draw[muiten] (7.2,-12.9) -- node[tin,above] {Thử lại khi bạn bấm\\``Đồng bộ ngay'' hoặc mỗi ngày} (10.8,-12.9);
+  \node[so] at (7.2,-12.9) {10};
+  \begin{scope}[on background layer]
+    \draw[umlline,thick,fill=uml!35] (2.4,-10.3) rectangle (12.4,-13.6);
+  \end{scope}
+  \node[draw=umlline,fill=uml,font=\scriptsize\bfseries,anchor=north west,inner sep=3pt]
+    at (2.4,-10.3) {alt};
+  \node[font=\footnotesize\itshape,anchor=north west] at (3.1,-10.33)
+    {[Gửi lên Google bị lỗi: mất mạng, Google lỗi]};
+\end{tikzpicture}

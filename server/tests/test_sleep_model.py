@@ -1,10 +1,8 @@
 """Checks for the simplified chronotype + 2PM service."""
 
-from datetime import datetime, timedelta
-
 import pytest
 
-from app.service.sleep import Animal, Night, ScreenEvent, day_energy, estimate, guess_sleep, sleep_debt, sleep_need
+from app.service.sleep import Animal, Night, day_energy, estimate, sleep_debt, sleep_need
 from app.service.sleep.chronotype import animal_from_mid_sleep
 from app.service.sleep.two_process import mid_sleep_offset
 
@@ -67,34 +65,6 @@ def test_peak_avoids_wake_and_bed_buffers():
     assert all(p.kss is None for p in e.points if 0.0 <= p.hour < 6.5)
 
 
-def test_screen_guess_picks_longest_gap_per_night():
-    t = datetime(2026, 10, 19, 22, 0)
-    events = [
-        ScreenEvent(t, False),                                # 22:00 off
-        ScreenEvent(t + timedelta(hours=1), True),            # 23:00 on
-        ScreenEvent(t + timedelta(hours=1, minutes=20), False),
-        ScreenEvent(t + timedelta(hours=8, minutes=50), True),  # 06:50 on
-        ScreenEvent(t + timedelta(hours=10), False),
-        ScreenEvent(t + timedelta(hours=11), True),           # 1 h gap, too short
-    ]
-    guesses = guess_sleep(events)
-    assert len(guesses) == 1
-    g = guesses[0]
-    assert g.night == datetime(2026, 10, 19).date()
-    assert (g.start.hour, g.start.minute) == (23, 20)
-    assert (g.end.hour, g.end.minute) == (6, 50)
-
-
-def test_screen_guess_after_midnight_counts_for_previous_evening():
-    t = datetime(2026, 10, 20, 2, 0)
-    guesses = guess_sleep([ScreenEvent(t, False), ScreenEvent(t + timedelta(hours=7), True)])
-    assert guesses[0].night == datetime(2026, 10, 19).date()
-
-
-def test_screen_guess_without_data():
-    assert guess_sleep([]) == []
-
-
 def test_sleep_need_is_personal_but_at_least_7h():
     assert sleep_need() == 8.0
     assert sleep_need(user_hours=7.5) == 7.5
@@ -125,12 +95,6 @@ def test_sleep_debt_only_counts_last_week_and_handles_no_data():
     assert sleep_debt(old + recent, 8.0).debt_hours == 0.0
     empty = sleep_debt([], 8.0)
     assert (empty.nights, empty.debt_hours, empty.average_sleep_hours) == (0, 0.0, None)
-
-
-def test_screen_guess_feeds_sleep_debt():
-    t = datetime(2026, 10, 19, 23, 30)
-    g = guess_sleep([ScreenEvent(t, False), ScreenEvent(t + timedelta(hours=6), True)])
-    assert sleep_debt([g[0].to_night()], 8.0).debt_hours == pytest.approx(2.0)
 
 
 @pytest.mark.parametrize("quiz", [Night(8.0, 17.0), Night(9.0, 17.0), Night(10.0, 18.0)])

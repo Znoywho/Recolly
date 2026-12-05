@@ -31,6 +31,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5433:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql  # named, so a recreated container keeps the data (`down -v` still wipes it)
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -96,3 +98,4 @@ services:
 
 volumes:
   voice-audio:
+  pg-data:
