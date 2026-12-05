@@ -20,6 +20,9 @@ logger = logging.getLogger(__name__)
 
 FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
 JWT_BEARER = "urn:ietf:params:oauth:grant-type:jwt-bearer"
+# Android channel the app creates with high importance, so reminders pop up (heads-up).
+# Until the app creates it, FCM falls back to the manifest's default channel (FCM v1 docs, AndroidNotification).
+REMINDER_CHANNEL_ID = "reminders"
 
 
 class FcmSender:
@@ -50,6 +53,7 @@ class FcmSender:
         url = f"https://fcm.googleapis.com/v1/projects/{self.account['project_id']}/messages:send"
         message = {"token": fcm_token,
                    "notification": {"title": payload["title"], "body": payload["body"]},
+                   "android": {"notification": {"channel_id": REMINDER_CHANNEL_ID}},
                    "data": {k: str(v) for k, v in payload.items()}}  # FCM data values must be strings
         response = self.http.post(url, json={"message": message},
                                   headers={"Authorization": f"Bearer {self._access_token()}"})
