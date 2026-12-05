@@ -206,6 +206,7 @@ def test_fcm_sender_follows_the_v1_api(service_account):
     assert first.headers["Authorization"] == "Bearer ya29.test"
     message = json.loads(first.content)["message"]
     assert message["notification"] == {"title": "Còn 2 giờ", "body": "…"}
+    assert message["android"] == {"notification": {"channel_id": "reminders"}}  # heads-up channel
     assert message["data"] == payload  # all values are strings already
 
 
